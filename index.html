@@ -606,7 +606,7 @@
 </div>
 
 <!-- 独立放置并加红色提示 -->
-<label style="margin:0; font-weight:bold;  margin-left: 5px color: #e74c3c; ">
+<label style="margin:0; font-weight:bold;  margin-left: 5px; color: #e74c3c; ">
     <input type="checkbox" id="skip-holidays-checkbox" checked> 🚫 避开法定节假日
 </label>
 </div>
@@ -658,16 +658,23 @@ socket.on('connect', () => {
     socket.emit('join_tournament', tournamentCode);
 });
 
-// 3. 页面渲染时，更新输入框和侧边栏的显示内容
+// 3. 页面渲染完成后统一初始化代码显示、二维码入口与赛事名称
 document.addEventListener('DOMContentLoaded', () => {
     const codeInput = document.getElementById('global-tournament-code');
-    if (codeInput) {
-        codeInput.value = tournamentCode;
-    }
+    if (codeInput) codeInput.value = tournamentCode;
 
     const sidebarHeader = document.querySelector('.sidebar-header');
     if (sidebarHeader) {
         sidebarHeader.innerHTML = `赛事助手 v2.0 <br><span style="font-size:12px; color:#f39c12">当前代码: ${tournamentCode}</span>`;
+    }
+
+    renderAccessQRCodes();
+
+    const savedName = localStorage.getItem(`globalTournamentName_${tournamentCode}`) || "体育赛事管理系统";
+    const titleInput = document.getElementById('global-tournament-title');
+    if (titleInput) {
+        titleInput.value = savedName;
+        setTimeout(() => syncTournamentName(savedName), 1000);
     }
 });
 
@@ -859,7 +866,6 @@ function syncRemoteData() {
     else alert("网络未连接，请检查服务器状态");
 }
 
-function closeRegModal() { document.getElementById('reg-details-modal').style.display = 'none'; }
 
 socket.on('groups_config', (groups) => {
     document.getElementById('group-config-input').value = groups.join(', ');
@@ -871,15 +877,6 @@ function updateGroups() {
     if(groups.length === 0) return alert("请至少输入一个组别");
     socket.emit('set_groups', groups);
     alert("✅ 组别配置已推送！报名端已同步更新。");
-}
-
-function importRemoteReg(unit, reg) {
-    const fakeRows = reg.athletes.map(a => {
-        return { "姓名": a.name, "性别": a.sex || a.gender || "男", "组别": reg.group, "单位": unit, "团体": a.team ? "1" : "", "单打": a.single ? "√" : "", "双打": a.double || "" };
-    });
-    const colMap = { name: "姓名", gender: "性别", group: "组别", team: "团体", single: "单打", double: "双打", unit: "单位" };
-    parseDataToPool(fakeRows, colMap, unit, reg.group);
-    alert(`✅ 已成功将 ${unit} 的名单导入！`);
 }
 
 function importRemoteToSystem(unit, reg) {
@@ -1206,7 +1203,6 @@ async function init() {
 document.getElementById('controls-global-courts').addEventListener('input', function() {
     const num = parseInt(this.value);
     if(num > 0 && socket && socket.connected) {
-        socket.emit('update_config', { maxCourts: num });
         socket.emit('update_max_courts', num); 
     }
 });
@@ -2332,7 +2328,7 @@ function getBracketHTML(playerList, title) {
                         <div class="match" id="${prefix}match-58-semi-2" data-type="58_semi_2" data-mid="1">
                             <div class="participant placement unplayed" data-slot="top">八强负者3</div>
                             <div class="score-inputs"><input type="text" class="score-input s-top"><input type="text" class="score-input s-bottom"></div>
-                            <div class="participant placement unplayed" data-slot="bottom">八强负74</div>
+                            <div class="participant placement unplayed" data-slot="bottom">八强负者4</div>
                         </div>
                     </div>
                     <div class="round" data-round="1">
@@ -3042,7 +3038,7 @@ function applySchedulingLogic(matchQueue, inputId) {
 }
 function assignGlobalCourts(inputId) {
     const courtInput = document.getElementById(inputId); const numCourts = parseInt(courtInput.value) || 5;
-    if (socket && socket.connected) { socket.emit('update_config', { maxCourts: numCourts }); socket.emit('update_max_courts', numCourts); }
+    if (socket && socket.connected) { socket.emit('update_max_courts', numCourts); }
     if (!activeId) return alert("请先从左侧菜单选中一个项目再进行编排");
     const matches = collectMatchesFromElement(ui.results);
     if (matches.length === 0) return alert("当前项目暂无待办场次");
@@ -3249,10 +3245,6 @@ function refreshQualificationSelects() {
     });
 }
 
-function exportScheduleOnly() {
-    const results = document.getElementById('results'); results.classList.add('print-schedule-only');
-    window.print(); results.classList.remove('print-schedule-only');
-}
 function renderAccessQRCodes() {
     const origin = window.location.origin;
     const codeParam = encodeURIComponent(tournamentCode);
@@ -3285,10 +3277,7 @@ function renderAccessQRCodes() {
     });
 }
 
-// 在 DOMContentLoaded 或 init 结束处调用
-document.addEventListener('DOMContentLoaded', () => {
-    renderAccessQRCodes();
-});
+
 function exportGlobalSchedule() {
     const ids = Object.keys(allTournaments); 
     if (ids.length === 0) return alert("目前没有任何比赛项目。");
@@ -3495,12 +3484,7 @@ p2 = cleanSeed(p2);
         ui.results.innerHTML = originalContent; 
     }, 100);
 }
-document.addEventListener('DOMContentLoaded', () => {
-    // 🌟 按照比赛代码读取赛事名称
-    const savedName = localStorage.getItem(`globalTournamentName_${tournamentCode}`) || "体育赛事管理系统";
-    const input = document.getElementById('global-tournament-title');
-    if (input) { input.value = savedName; setTimeout(() => syncTournamentName(savedName), 1000); }
-});
+
 
 function syncTournamentName(name) { 
     // 🌟 按照比赛代码分别存储赛事名称

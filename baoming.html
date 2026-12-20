@@ -120,7 +120,7 @@
     ⏳ 报名截止剩余时间：<span id="countdown-text" style="font-weight:bold; font-size:16px;">计算中...</span>
 </div>
         
-  </span><div class="header-btn-group">
+  <div class="header-btn-group">
             <button class="btn" style="background:#606266; color:white;" onclick="openPasswordModal()">🔐 修改密码</button>
             <button class="btn btn-primary" onclick="submitRegistration()">💾 保存并提交</button>
         </div>
@@ -255,7 +255,7 @@
          timeStr += `${hours.toString().padStart(2,'0')}小时${mins.toString().padStart(2,'0')}分${secs.toString().padStart(2,'0')}秒`;
 
          document.getElementById('countdown-text').innerText = timeStr;
-         if(saveBtn) {
+         if(saveBtn && saveBtn.disabled) {
              saveBtn.disabled = false;
              saveBtn.style.opacity = "1";
              saveBtn.innerHTML = "💾 保存并提交";
@@ -269,7 +269,7 @@
     function attemptLogin() {
         const unit = document.getElementById('login-unit').value.trim();
         const pass = document.getElementById('login-pass').value.trim();
-        if(!unit || !pass) return alert("请输入单位 and 密码");
+        if(!unit || !pass) return alert("请输入单位和密码");
         socket.emit('reg_login', { unit, pass });
     }
 

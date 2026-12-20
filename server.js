@@ -81,23 +81,31 @@ function loadAllData() {
 
 setTimeout(loadAllData, 500);
 
+// --- 通用辅助函数 ---
+function isTeamMatch(match) {
+    return !!(match && (isTeamMatch(match)));
+}
+function onDbErr(action) {
+    return (err) => { if (err) console.error(`❌ 数据库操作失败 [${action}]:`, err.message); };
+}
+
 // --- 数据持久化函数 ---
 function saveConfig(code, key, value) { 
-    db.run("INSERT OR REPLACE INTO config (code, key, value) VALUES (?, ?, ?)", [code, key, JSON.stringify(value)]); 
+    db.run("INSERT OR REPLACE INTO config (code, key, value) VALUES (?, ?, ?)", [code, key, JSON.stringify(value)], onDbErr("saveConfig")); 
 }
 function saveMatch(code, id) { 
     const t = getT(code);
-    if (t.allMatches[id]) db.run("INSERT OR REPLACE INTO matches (code, id, data) VALUES (?, ?, ?)", [code, id, JSON.stringify(t.allMatches[id])]); 
+    if (t.allMatches[id]) db.run("INSERT OR REPLACE INTO matches (code, id, data) VALUES (?, ?, ?)", [code, id, JSON.stringify(t.allMatches[id])], onDbErr("saveMatch")); 
 }
 function deleteMatch(code, id) { 
-    db.run("DELETE FROM matches WHERE code = ? AND id = ?", [code, id]); 
+    db.run("DELETE FROM matches WHERE code = ? AND id = ?", [code, id], onDbErr("deleteMatch")); 
 }
 function saveRegistration(code, unit) { 
     const t = getT(code);
-    if (t.registrations[unit]) db.run("INSERT OR REPLACE INTO registrations (code, unit, data) VALUES (?, ?, ?)", [code, unit, JSON.stringify(t.registrations[unit])]); 
+    if (t.registrations[unit]) db.run("INSERT OR REPLACE INTO registrations (code, unit, data) VALUES (?, ?, ?)", [code, unit, JSON.stringify(t.registrations[unit])], onDbErr("saveRegistration")); 
 }
 function deleteRegistration(code, unit) { 
-    db.run("DELETE FROM registrations WHERE code = ? AND unit = ?", [code, unit]); 
+    db.run("DELETE FROM registrations WHERE code = ? AND unit = ?", [code, unit], onDbErr("deleteRegistration")); 
 }
 
 // --- 广播看板更新 (隔离至房间) ---
@@ -243,7 +251,7 @@ io.on('connection', (socket) => {
         t.availableGroups = groups;
         io.to(code).emit('groups_config', t.availableGroups); 
         t.registrations = {};
-        db.run("DELETE FROM registrations WHERE code = ?", [code]);
+        db.run("DELETE FROM registrations WHERE code = ?", [code], onDbErr("clearRegistrations"));
         saveConfig(code, 'availableGroups', t.availableGroups);
         io.to(code).emit('all_registrations_data', t.registrations);
     });
@@ -407,7 +415,7 @@ io.on('connection', (socket) => {
         const t = getT(code);
         if (courtNum === 'all') { 
             t.courtQueues = {}; t.allMatches = {}; t.activeMatches = {}; 
-            db.run("DELETE FROM matches WHERE code = ?", [code]);
+            db.run("DELETE FROM matches WHERE code = ?", [code], onDbErr("clearMatches"));
         } else {
             t.courtQueues[courtNum] = [];
             for (let id in t.allMatches) { 
@@ -472,7 +480,7 @@ io.on('connection', (socket) => {
             if (match) {
                 if (match.status === 'waiting') match.status = 'playing';
                 saveMatch(code, matchId);
-                const isTeam = match.isTeamMatch || (match.matchType && match.matchType.includes("团体"));
+                const isTeam = isTeamMatch(match);
                 let currentS1 = 0, currentS2 = 0, currentP1Sets = 0, currentP2Sets = 0; let activeSubIndex = 0;
 
                 if (isTeam && match.subMatches && match.subMatches.length > 0) {
@@ -517,7 +525,7 @@ io.on('connection', (socket) => {
         io.to(code).emit('score_to_manager', data);
         if (t.allMatches[data.id]) {
             const match = t.allMatches[data.id];
-            const isTeam = match.isTeamMatch || (match.matchType && match.matchType.includes("团体"));
+            const isTeam = isTeamMatch(match);
 
             if (isTeam) {
                 match.isTeamMatch = true;
@@ -571,7 +579,7 @@ io.on('connection', (socket) => {
         const courtNum = data.court;
         if (t.allMatches[data.id]) {
             const match = t.allMatches[data.id];
-            const isTeam = match.isTeamMatch || (match.matchType && match.matchType.includes("团体"));
+            const isTeam = isTeamMatch(match);
             
             if (isTeam) {
                 if (data.isTeamEventEnd) {
