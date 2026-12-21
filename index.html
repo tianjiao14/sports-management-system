@@ -531,6 +531,22 @@
                             <option value="7">七局四胜</option>
                         </select>
                     </div>
+
+                    <div class="form-col">
+                        <label style="font-weight:bold;">每局分制</label>
+                        <select id="point-system" class="form-control">
+                            <option value="21" selected>21分制（11分间歇/30封顶）</option>
+                            <option value="15">15分制（8分间歇/21封顶）</option>
+                        </select>
+                    </div>
+
+                    <div class="form-col">
+                        <label style="font-weight:bold;">决胜方式（金球）</label>
+                        <select id="golden-point" class="form-control">
+                            <option value="0" selected>常规追分（净胜2分至封顶）</option>
+                            <option value="1">金球决胜（14平/20平一球定胜）</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div id="round-robin-settings" style="display:none; margin-top: 20px; padding: 20px; background: #fdfdfd; border: 1px solid #eee; border-radius: 8px;">
@@ -546,7 +562,7 @@
 </div>
                 </div>
                 <div id="team-event-settings" style="display:none; margin-top: 20px; padding: 20px; background: #f0f7ff; border: 1px solid #bae7ff; border-radius: 8px;">
-                    <h4 style="margin-top:0; color: #1890ff;">🏸 团体赛出场顺序设置</h4>
+                    <h4 style="margin-top:0; color: #1890ff;">🏸 团体赛设置</h4>
                     <div class="form-row">
                         <div class="form-col">
                             <label>胜场要求</label>
@@ -556,10 +572,9 @@
                             </select>
                         </div>
                     </div>
-                    <div id="team-order-list" style="margin-top:15px;">
-                        <label>设定每一场的项目:</label>
-                        <div id="order-inputs"></div>
-                    </div>
+                    <p style="margin:12px 0 0 0; font-size:13px; color:#555; line-height:1.6;">
+                        出场顺序与选手名单不在管理端设置：比赛下发后，由裁判端逐场选择项目（男单/女单/男双/女双/混双）并分别盲填隐藏锁定后揭晓开赛。
+                    </p>
                 </div>
                 <div class="mt-4" style="text-align: right; margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
                     <button type="button" onclick="document.getElementById('file-input').click()" style="background-color: #6366f1;">📤 导入备份项目</button>
@@ -748,6 +763,8 @@ socket.on('result_to_manager', async (data) => {
         if (!matchNode.querySelector('.final-score')) matchNode.appendChild(scoreDisplay);
         
         matchNode.classList.add('decided');
+        const courtTag = matchNode.querySelector('.court-tag');
+        if (courtTag) courtTag.style.display = 'none';
         const winnerSlot = (set1 > set2) ? 'top' : 'bottom';
         const loserSlot = (set1 > set2) ? 'bottom' : 'top';
         const winnerNode = matchNode.querySelector(`[data-slot="${winnerSlot}"]`);
@@ -792,7 +809,7 @@ socket.on('result_to_manager', async (data) => {
                 if (bracket.id.indexOf('58') === -1) {
                     if (r === totalR - 2) updateSlot('bronze', 'unplayed', loserHtml, doc);
                    if (r === totalR - 3) {
-    updateSlot((m <= 1) ? '58_semi_1' : '58_semi_2', 'unplayed', loserHtml); }
+    updateSlot((m <= 1) ? '58_semi_1' : '58_semi_2', 'unplayed', loserHtml, doc); }
                 } else {
                     if (r === 0) updateSlot('78_final', 'unplayed', loserHtml, doc);
                 }
@@ -893,39 +910,18 @@ function toggleRRSettings() {
     const sport = document.getElementById('sport-type-select').value;
     document.getElementById('round-robin-settings').style.display = (type === 'round-robin' || type === 'mixed') ? 'block' : 'none';
     const teamSettings = document.getElementById('team-event-settings');
-    if (sport === 'badminton_team') {
-        teamSettings.style.display = 'block';
-        renderOrderInputs();
-    } else {
-        teamSettings.style.display = 'none';
-    }
-}
-
-function renderOrderInputs() {
-    const container = document.getElementById('order-inputs');
-    const count = parseInt(document.getElementById('team-match-count').value);
-    container.innerHTML = '';
-    const options = ["男单", "女单", "男双", "女双", "混双"];
-    const defaults = ["男单", "女单", "男双", "女双", "混双"];
-    for (let i = 0; i < count; i++) {
-        let select = `<div style="margin-bottom:8px; display:flex; align-items:center; gap:10px;">
-            <span style="width:60px">第 ${i+1} 场:</span>
-            <select class="team-order-item" style="flex:1">
-                ${options.map(opt => `<option value="${opt}" ${opt===defaults[i]?'selected':''}>${opt}</option>`).join('')}
-            </select>
-        </div>`;
-        container.innerHTML += select;
-    }
+    teamSettings.style.display = (sport === 'badminton_team') ? 'block' : 'none';
 }
 
 document.getElementById('sport-type-select').onchange = toggleRRSettings;
-document.getElementById('team-match-count').onchange = renderOrderInputs;
 
 async function generateTournament() {
     const name = document.getElementById('sport-name').value || "新比赛";
     const count = parseInt(document.getElementById('num-participants').value) || 8;
     const type = document.getElementById('tournament-type').value;
     const format = parseInt(document.getElementById('match-format').value);
+    const pointSystem = parseInt(document.getElementById('point-system')?.value || '21', 10);
+    const goldenPoint = (document.getElementById('golden-point')?.value === '1');
     const sportType = document.getElementById('sport-type-select').value; 
     const id = 't_' + Date.now();
     let players = [];
@@ -970,16 +966,11 @@ async function generateTournament() {
         });
     }
 
-    // 抓取并打包出场顺序
-    let teamOrder = [];
-    if (sportType === 'badminton_team') {
-        document.querySelectorAll('.team-order-item').forEach(sel => {
-            teamOrder.push(sel.value);
-        });
-    }
+    // 出场顺序改为裁判端逐场录入，管理端仅保存团体赛赛制（三场两胜/五场三胜）
+    const tieFormat = (sportType === 'badminton_team') ? (parseInt(document.getElementById('team-match-count').value, 10) || 5) : 0;
 
     // 永久写入项目大存档中
-    allTournaments[id] = { id, sportName: name, type, matchFormat: format, sportType: sportType, html: html, players, count, group: detectedGroup, teamOrder, teamRosters: projectRosters };
+    allTournaments[id] = { id, sportName: name, type, matchFormat: format, pointSystem, goldenPoint, sportType: sportType, html: html, players, count, group: detectedGroup, tieFormat, teamOrder: [], teamRosters: projectRosters };
     setActive(id);
     saveData(false);
 }
@@ -1024,7 +1015,7 @@ function pushToCourt(matchId, courtNum, isBatch = false, rootNode = document) {
     const projectRosters = currentTournament.teamRosters || {};
     const u1Roster = projectRosters[p1] || ((teamRosters[groupName] && teamRosters[groupName][p1]) ? Array.from(teamRosters[groupName][p1]) : []);
     const u2Roster = projectRosters[p2] || ((teamRosters[groupName] && teamRosters[groupName][p2]) ? Array.from(teamRosters[groupName][p2]) : []);
-    const teamOrder = currentTournament.teamOrder || [];
+    const tieFormat = currentTournament.tieFormat || 0;
 
     let matchTime = "待定";
     const tag = matchNode.querySelector('.court-tag, .court-info');
@@ -1033,12 +1024,15 @@ function pushToCourt(matchId, courtNum, isBatch = false, rootNode = document) {
         if (timeMatch) matchTime = timeMatch[0];
     }
 
-    // 🌟 核心修复点 4：将 teamOrder 随数据包一并提交发送
     socket.emit('push_match', {
         id: matchId, court: courtNum, p1: displayP1, p2: displayP2,
         u1Roster, u2Roster, time: matchTime,
-        title: currentTournament.sportName, format: currentTournament.matchFormat, sportType,
-        teamOrder: teamOrder
+        title: currentTournament.sportName, format: currentTournament.matchFormat,
+        pointSystem: currentTournament.pointSystem || 21,
+        goldenPoint: !!currentTournament.goldenPoint,
+        sportType,
+        tieFormat,
+        teamOrder: []
     });
 
     if (!isBatch) alert(`🚀 已推送：${displayP1} VS ${displayP2}`);
@@ -2705,8 +2699,10 @@ groupHtml += `<table class="data-table crosstable"><thead><tr><th>${isSingleGrou
         groupHtml += schedHtml + '</tbody></table></div>'; html += groupHtml;
     });
 
-    if (isMixed) html += `<div id="mixed-ko-section"><div id="mixed-ko-content"></div></div>`;
-    setTimeout(() => { prepareMixedBracketPlaceholder(); }, 50);
+    if (isMixed) {
+        html += `<div id="mixed-ko-section"><div id="mixed-ko-content"></div></div>`;
+        setTimeout(() => { prepareMixedBracketPlaceholder(); }, 50);
+    }
     return html; 
 }
 

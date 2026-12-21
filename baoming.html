@@ -116,14 +116,13 @@
 <div id="form-section" class="card hidden">
     <div class="header-panel" style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #eee; padding-bottom: 15px;">
         <h2 id="display-unit-name" style="color:var(--primary); margin: 0;">单位报名表</h2>
-<div id="deadline-banner" class="hidden" style="background:#fff2e8; border:1px solid #ffbb96; padding:10px 15px; border-radius:6px; margin-bottom:15px; text-align:center; font-size:14px; color:#d46b08;">
-    ⏳ 报名截止剩余时间：<span id="countdown-text" style="font-weight:bold; font-size:16px;">计算中...</span>
-</div>
-        
-  <div class="header-btn-group">
+        <div class="header-btn-group">
             <button class="btn" style="background:#606266; color:white;" onclick="openPasswordModal()">🔐 修改密码</button>
-            <button class="btn btn-primary" onclick="submitRegistration()">💾 保存并提交</button>
+            <button id="save-submit-btn" class="btn btn-primary" onclick="submitRegistration()">💾 保存并提交</button>
         </div>
+    </div>
+    <div id="deadline-banner" class="hidden" style="background:#fff2e8; border:1px solid #ffbb96; padding:10px 15px; border-radius:6px; margin:15px 0 0 0; text-align:center; font-size:14px; color:#d46b08;">
+        ⏳ 报名截止剩余时间：<span id="countdown-text" style="font-weight:bold; font-size:16px;">计算中...</span>
     </div>
 
     <div style="background:#ebf5ff; padding:15px; border-radius:8px; margin:20px 0;">
@@ -218,8 +217,8 @@
      if (!dt) {
          if(banner) banner.classList.add('hidden');
          // 解锁保存按钮
-         document.querySelector("button[onclick='submitRegistration()']").disabled = false;
-         document.querySelector("button[onclick='submitRegistration()']").style.opacity = "1";
+         document.getElementById('save-submit-btn').disabled = false;
+         document.getElementById('save-submit-btn').style.opacity = "1";
          return;
      }
 
@@ -231,7 +230,7 @@
          const end = new Date(targetDeadlineStr);
          const diff = end - now;
 
-         const saveBtn = document.querySelector("button[onclick='submitRegistration()']");
+         const saveBtn = document.getElementById('save-submit-btn');
 
          if (diff <= 0) {
              document.getElementById('countdown-text').innerHTML = "<b style='color:#f56c6c;'>⏰ 报名已截止（系统已锁死，无法提交）</b>";
@@ -297,14 +296,29 @@
                 document.getElementById('unit-coach-name2').value = res.data.coachName2 || "";
                 document.getElementById('unit-coach-phone2').value = res.data.coachPhone2 || "";
                 
-                if(res.data.athletes) res.data.athletes.forEach(a => addAthleteRow(a));
+                if(res.data.athletes && res.data.athletes.length > 0) res.data.athletes.forEach(a => addAthleteRow(a));
+                else addAthleteRow();
             } else { addAthleteRow(); }
         } else { alert(res.message); }
     });
 
-    socket.on('tournament_name_changed', (name) => {
-        if(name) document.getElementById('login-title').innerHTML = name + '<br><span style="font-size: 18px; color: #666; display: block; margin-top: 10px; font-weight: normal; letter-spacing: 1px;">报名登录</span>';
-    });
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function updateTournamentTitle(name) {
+        if (!name) return;
+        document.getElementById('login-title').innerHTML = escapeHtml(name) + '<br><span style="font-size: 18px; color: #666; display: block; margin-top: 10px; font-weight: normal; letter-spacing: 1px;">报名登录</span>';
+        document.title = name + ' - 领队端';
+    }
+
+    socket.on('send_tournament_name', updateTournamentTitle);
+    socket.on('update_tournament_name', updateTournamentTitle);
+    socket.on('tournament_name_changed', updateTournamentTitle);
 
     socket.on('groups_config', (groups) => {
         const select = document.getElementById('unit-group');
@@ -354,9 +368,13 @@
 
     function openPasswordModal() {
         const p = prompt("请输入新密码（至少6位）：");
-        if(p && p.length >= 6) {
-            currentPass = p;
+        if (p === null) return;
+        const trimmed = p.trim();
+        if (trimmed.length >= 6) {
+            currentPass = trimmed;
             alert("新密码已就绪，点击右上角‘保存并提交’后正式生效。");
+        } else {
+            alert("密码长度不足6位，未修改。");
         }
     }
 
@@ -364,15 +382,15 @@
         const tbody = document.getElementById('athlete-body');
         const tr = document.createElement('tr');
         tr.innerHTML = `
-            <td><input type="text" class="a-name" value="${data.name || ''}" placeholder="姓名"></td>
+            <td><input type="text" class="a-name" value="${escapeHtml(data.name || '')}" placeholder="姓名"></td>
             <td>
                 <select class="a-gender">
                     <option value="男" ${data.gender==='男'?'selected':''}>男</option>
                     <option value="女" ${data.gender==='女'?'selected':''}>女</option>
                 </select>
             </td>
-            <td><input type="text" class="a-id" value="${data.id || ''}" placeholder="身份证/学籍号"></td>
-            <td><input type="text" class="a-phone" value="${data.phone || ''}" placeholder="手机号"></td>
+            <td><input type="text" class="a-id" value="${escapeHtml(data.id || '')}" placeholder="身份证/学籍号"></td>
+            <td><input type="text" class="a-phone" value="${escapeHtml(data.phone || '')}" placeholder="手机号"></td>
             
             <td>
                 <label class="checkbox-container">
@@ -387,7 +405,7 @@
                 </label>
             </td>
             
-            <td><input type="text" class="a-double" value="${data.double || ''}" placeholder="配对序号A/1" style="margin:0;"></td>
+            <td><input type="text" class="a-double" value="${escapeHtml(data.double || '')}" placeholder="配对序号A/1" style="margin:0;"></td>
             <td><button class="btn btn-danger" onclick="this.parentElement.parentElement.remove()">删除</button></td>
         `;
         tbody.appendChild(tr);

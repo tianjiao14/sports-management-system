@@ -33,13 +33,18 @@ function getT(code) {
 }
 
 // --- SQLite 数据库初始化与高并发持久化逻辑 (增加 code 联合主键) ---
-const DB_PATH = path.join(__dirname, 'sports_data.db');
+const DB_DIR = process.env.DB_DIR || __dirname;
+const DB_PATH = path.join(DB_DIR, 'sports_data.db');
+const fs = require('fs');
+if (!fs.existsSync(DB_DIR)) fs.mkdirSync(DB_DIR, { recursive: true });
 const db = new sqlite3.Database(DB_PATH);
 
 db.serialize(() => {
     db.run("CREATE TABLE IF NOT EXISTS matches (code TEXT, id TEXT, data TEXT, PRIMARY KEY(code, id))");
     db.run("CREATE TABLE IF NOT EXISTS registrations (code TEXT, unit TEXT, data TEXT, PRIMARY KEY(code, unit))");
-    db.run("CREATE TABLE IF NOT EXISTS config (code TEXT, key TEXT, value TEXT, PRIMARY KEY(code, key))");
+    db.run("CREATE TABLE IF NOT EXISTS config (code TEXT, key TEXT, value TEXT, PRIMARY KEY(code, key))", () => {
+        loadAllData();
+    });
 });
 
 function loadAllData() {
@@ -79,11 +84,18 @@ function loadAllData() {
     });
 }
 
-setTimeout(loadAllData, 500);
 
 // --- 通用辅助函数 ---
 function isTeamMatch(match) {
-    return !!(match && (isTeamMatch(match)));
+    if (!match) return false;
+    return !!(
+        match.isTeamMatch === true ||
+        match.isTeamMatch === 'true' ||
+        match.isTeamEvent === true ||
+        (match.sportType && (match.sportType.includes("团体") || match.sportType.includes("team"))) ||
+        (match.matchType && match.matchType.includes("团体")) ||
+        (match.title && match.title.includes("团体"))
+    );
 }
 function onDbErr(action) {
     return (err) => { if (err) console.error(`❌ 数据库操作失败 [${action}]:`, err.message); };
@@ -176,7 +188,9 @@ io.on('connection', (socket) => {
         }
         const { unit, authPass, newPass, group, athletes, leaderName, leaderPhone, coachName, coachPhone, coachName2, coachPhone2 } = data;
         if (t.registrations[unit] && t.registrations[unit].password === authPass) {
-            t.registrations[unit].password = newPass; 
+            if (typeof newPass === 'string' && newPass.trim().length >= 6) {
+                t.registrations[unit].password = newPass.trim();
+            } 
             t.registrations[unit].group = group;
             t.registrations[unit].athletes = athletes;
             t.registrations[unit].leaderName = leaderName || "";
@@ -250,10 +264,7 @@ io.on('connection', (socket) => {
         const t = getT(code);
         t.availableGroups = groups;
         io.to(code).emit('groups_config', t.availableGroups); 
-        t.registrations = {};
-        db.run("DELETE FROM registrations WHERE code = ?", [code], onDbErr("clearRegistrations"));
         saveConfig(code, 'availableGroups', t.availableGroups);
-        io.to(code).emit('all_registrations_data', t.registrations);
     });
 
     socket.on('admin_delete_athlete', (data) => {
@@ -350,6 +361,134 @@ io.on('connection', (socket) => {
         sendScoreboardUpdate(code);
     });
 
+    // ==================== 自动模式团体赛：逐场盲填隐藏锁定与揭晓 ====================
+    function syncAutoTeamQueue(code, t, matchId, match) {
+        const q = t.courtQueues[match.court] || [];
+        const qMatch = q.find(m => String(m.id) === String(matchId));
+        if (qMatch) {
+            qMatch.subMatches = match.subMatches;
+            qMatch.p1Score = match.p1Score;
+            qMatch.p2Score = match.p2Score;
+            qMatch.pendingSub = match.pendingSub;
+            qMatch.tieFormat = match.tieFormat || 0;
+        }
+        saveMatch(code, matchId);
+        saveConfig(code, 'courtQueues', t.courtQueues);
+        io.to(`${code}_court_room_${match.court}`).emit(`court_${match.court}_match`, t.courtQueues[match.court]);
+    }
+
+    socket.on('set_auto_submatch_event', (data) => {
+        const code = socket.tournamentCode;
+        if (!code || !data || !data.matchId) return;
+        const t = getT(code);
+        const match = t.allMatches[data.matchId];
+        if (!match) return;
+        if (!match.pendingSub) match.pendingSub = { event: '男单', p1Locked: false, p2Locked: false };
+        const subIdx = (match.subMatches || []).length;
+        if (t.tieBlindBuffers[data.matchId] && t.tieBlindBuffers[data.matchId][subIdx]) {
+            delete t.tieBlindBuffers[data.matchId][subIdx];
+            saveConfig(code, 'tieBlindBuffers', t.tieBlindBuffers);
+        }
+        match.pendingSub = { event: data.event || '男单', p1Locked: false, p2Locked: false };
+        syncAutoTeamQueue(code, t, data.matchId, match);
+        io.to(code).emit('auto_submatch_blind_status', {
+            matchId: data.matchId,
+            subIdx,
+            pendingSub: match.pendingSub
+        });
+    });
+
+    socket.on('submit_auto_submatch_blind_lineup', (data) => {
+        const code = socket.tournamentCode;
+        if (!code || !data || !data.matchId) return;
+        const t = getT(code);
+        const { matchId, subIdx, event, side, players } = data;
+        const match = t.allMatches[matchId];
+        if (!match) return;
+        if (!t.tieBlindBuffers[matchId]) t.tieBlindBuffers[matchId] = {};
+        const key = String(subIdx);
+        if (!t.tieBlindBuffers[matchId][key]) t.tieBlindBuffers[matchId][key] = { event: event || '男单', p1: null, p2: null };
+        t.tieBlindBuffers[matchId][key].event = event || t.tieBlindBuffers[matchId][key].event || '男单';
+        if (side === 1) t.tieBlindBuffers[matchId][key].p1 = Array.isArray(players) ? players : [String(players || '')];
+        if (side === 2) t.tieBlindBuffers[matchId][key].p2 = Array.isArray(players) ? players : [String(players || '')];
+        saveConfig(code, 'tieBlindBuffers', t.tieBlindBuffers);
+
+        match.pendingSub = {
+            event: t.tieBlindBuffers[matchId][key].event,
+            p1Locked: !!t.tieBlindBuffers[matchId][key].p1,
+            p2Locked: !!t.tieBlindBuffers[matchId][key].p2
+        };
+        syncAutoTeamQueue(code, t, matchId, match);
+        // 仅广播锁定状态，绝不泄露名单
+        io.to(code).emit('auto_submatch_blind_status', {
+            matchId,
+            subIdx,
+            pendingSub: match.pendingSub
+        });
+    });
+
+    socket.on('reset_auto_submatch_lineup', (data) => {
+        const code = socket.tournamentCode;
+        if (!code || !data || !data.matchId) return;
+        const t = getT(code);
+        const { matchId, subIdx } = data;
+        const match = t.allMatches[matchId];
+        if (!match) return;
+        if (t.tieBlindBuffers[matchId]) {
+            delete t.tieBlindBuffers[matchId][String(subIdx)];
+            saveConfig(code, 'tieBlindBuffers', t.tieBlindBuffers);
+        }
+        const ev = (match.pendingSub && match.pendingSub.event) ? match.pendingSub.event : '男单';
+        match.pendingSub = { event: ev, p1Locked: false, p2Locked: false };
+        syncAutoTeamQueue(code, t, matchId, match);
+        io.to(code).emit('auto_submatch_blind_status', {
+            matchId,
+            subIdx,
+            pendingSub: match.pendingSub
+        });
+    });
+
+    socket.on('reveal_auto_submatch', (data) => {
+        const code = socket.tournamentCode;
+        if (!code || !data || !data.matchId) return;
+        const t = getT(code);
+        const { matchId, subIdx } = data;
+        const match = t.allMatches[matchId];
+        if (!match) return;
+        const buf = t.tieBlindBuffers[matchId] && t.tieBlindBuffers[matchId][String(subIdx)];
+        if (!buf || !buf.p1 || !buf.p2) return;
+
+        if (!Array.isArray(match.subMatches)) match.subMatches = [];
+        const p1Players = Array.isArray(buf.p1) ? buf.p1 : [String(buf.p1)];
+        const p2Players = Array.isArray(buf.p2) ? buf.p2 : [String(buf.p2)];
+        const subObj = {
+            name: buf.event || '男单',
+            p1: p1Players.join(' / '),
+            p2: p2Players.join(' / '),
+            p1Players,
+            p2Players,
+            score: '0:0',
+            p1Sets: 0,
+            p2Sets: 0,
+            details: '',
+            status: 'playing',
+            revealed: true
+        };
+        match.subMatches[subIdx] = subObj;
+        match.pendingSub = { event: '男单', p1Locked: false, p2Locked: false };
+        delete t.tieBlindBuffers[matchId][String(subIdx)];
+        saveConfig(code, 'tieBlindBuffers', t.tieBlindBuffers);
+
+        syncAutoTeamQueue(code, t, matchId, match);
+        io.to(code).emit('auto_submatch_revealed', {
+            matchId,
+            subIdx,
+            subMatch: subObj,
+            subMatches: match.subMatches
+        });
+        sendScoreboardUpdate(code);
+    });
+
     socket.on('push_match', (data) => {
         const code = socket.tournamentCode;
         if (!code) return;
@@ -362,20 +501,21 @@ io.on('connection', (socket) => {
                        (data.title && data.title.includes("团体")) || 
                        (data.sportType && (data.sportType.includes("团体") || data.sportType.includes("team")));
 
+        // 团体赛改为裁判端逐场录入并盲填锁定，管理端不再预设出场顺序
         let initialSubs = data.subMatches || [];
-        if (isTeam && initialSubs.length === 0 && data.teamOrder && data.teamOrder.length > 0) {
-            initialSubs = data.teamOrder.map((name, idx) => ({
-                name: name, p1: "待定", p2: "待定", score: "0:0", p1Sets: 0, p2Sets: 0, status: idx === 0 ? "playing" : "waiting"
-            }));
-        }
 
         if (!t.allMatches[data.id]) {
             t.allMatches[data.id] = { 
                 id: data.id, court: data.court, p1: data.p1, p2: data.p2, 
                 matchType: data.title, sportType: data.sportType, startTime: data.time || "00:00", 
                 status: 'waiting', 
+                format: parseInt(data.format, 10) || 3,
+                pointSystem: parseInt(data.pointSystem, 10) || 21,
+                goldenPoint: !!data.goldenPoint,
                 p1Score: 0, p2Score: 0, p1Sets: 0, p2Sets: 0, setScore: "0:0",
-                teamOrder: data.teamOrder || [], isTeamMatch: isTeam, subMatches: initialSubs,
+                tieFormat: parseInt(data.tieFormat, 10) || 0,
+                teamOrder: [], isTeamMatch: isTeam, subMatches: initialSubs,
+                pendingSub: isTeam ? { event: '男单', p1Locked: false, p2Locked: false } : null,
                 p1Submitted: false, p2Submitted: false, tieRevealed: false, p1Full: null, p2Full: null
             };
         } else {
@@ -383,10 +523,14 @@ io.on('connection', (socket) => {
             if (data.time) t.allMatches[data.id].startTime = data.time;
             t.allMatches[data.id].sportType = data.sportType;
             t.allMatches[data.id].matchType = data.title;
+            if (data.format !== undefined) t.allMatches[data.id].format = parseInt(data.format, 10) || 3;
+            if (data.pointSystem !== undefined) t.allMatches[data.id].pointSystem = parseInt(data.pointSystem, 10) || 21;
+            if (data.goldenPoint !== undefined) t.allMatches[data.id].goldenPoint = !!data.goldenPoint;
             
             t.allMatches[data.id].isTeamMatch = isTeam;
-            if (isTeam && (!t.allMatches[data.id].subMatches || t.allMatches[data.id].subMatches.length === 0)) {
-                t.allMatches[data.id].subMatches = initialSubs;
+            if (data.tieFormat !== undefined) t.allMatches[data.id].tieFormat = parseInt(data.tieFormat, 10) || 0;
+            if (isTeam && !t.allMatches[data.id].pendingSub) {
+                t.allMatches[data.id].pendingSub = { event: '男单', p1Locked: false, p2Locked: false };
             }
         }
 
@@ -396,8 +540,13 @@ io.on('connection', (socket) => {
         
         const mData = { 
             ...data, 
+            format: match.format || parseInt(data.format, 10) || 3,
+            pointSystem: match.pointSystem || parseInt(data.pointSystem, 10) || 21,
+            goldenPoint: match.goldenPoint !== undefined ? !!match.goldenPoint : !!data.goldenPoint,
             isFinished: isAlreadyFinished, 
             subMatches: match.subMatches, 
+            tieFormat: match.tieFormat || 0,
+            pendingSub: match.pendingSub || null,
             isTeamMatch: isTeam,
             sportType: match.sportType
         };
@@ -534,6 +683,7 @@ io.on('connection', (socket) => {
                     const sIdx = parseInt(data.subMatchIndex, 10); 
                     if (match.subMatches && match.subMatches[sIdx]) {
                         match.subMatches[sIdx].score = data.subMatchScore; match.subMatches[sIdx].status = 'finished';
+                        if (data.details) match.subMatches[sIdx].details = data.details;
                         const finalSets = data.subMatchScore.split(':').map(Number);
                         if (finalSets.length === 2) { match.subMatches[sIdx].p1Sets = finalSets[0]; match.subMatches[sIdx].p2Sets = finalSets[1]; }
 
@@ -542,9 +692,7 @@ io.on('connection', (socket) => {
                             if (sm.status === 'finished') { if (sm.p1Sets > sm.p2Sets) tP1++; else if (sm.p2Sets > sm.p1Sets) tP2++; }
                         });
                         match.p1Score = tP1; match.p2Score = tP2;
-
-                        const nextIdx = match.subMatches.findIndex(sm => sm.status === 'waiting');
-                        if (nextIdx !== -1) { match.subMatches[nextIdx].status = 'playing'; match.subMatches[nextIdx].score = "0:0"; match.subMatches[nextIdx].p1Sets = 0; match.subMatches[nextIdx].p2Sets = 0; }
+                        // 逐场录入模式下不自动开启下一场，由裁判端盲填锁定后揭晓
 
                         if (t.courtQueues[match.court]) {
                             let qMatch = t.courtQueues[match.court].find(m => String(m.id) === String(data.id));
@@ -552,7 +700,7 @@ io.on('connection', (socket) => {
                             io.to(`${code}_court_room_${match.court}`).emit(`court_${match.court}_match`, t.courtQueues[match.court]);
                         }
                     }
-                } else if (data.s1 !== undefined && data.s2 !== undefined) {
+                } else if (data.s1 !== undefined && data.s2 !== undefined && Array.isArray(match.subMatches)) {
                     let targetSub = match.subMatches.find(sm => sm.status === 'playing');
                     if (!targetSub && data.subMatchIndex !== undefined) targetSub = match.subMatches[parseInt(data.subMatchIndex, 10)];
                     if (!targetSub) targetSub = match.subMatches[0];
@@ -589,6 +737,7 @@ io.on('connection', (socket) => {
                     delete t.activeMatches[data.id];
                 } 
                 else {
+                    if (!Array.isArray(match.subMatches)) match.subMatches = [];
                     let activeIdx = match.subMatches.findIndex(sm => sm.status === 'playing');
                     if (activeIdx !== -1) {
                         const s1 = data.setScore1 !== undefined ? data.setScore1 : (match.p1Sets || 0);
