@@ -4416,7 +4416,7 @@ function buildAdminFallbackSheet(res) {
                 <div style="text-align:center;">${rightBox}<div style="font-weight:bold;margin-top:4px;">右</div></div>
             </div>
             <div class="ss-meta-right">
-                <div class="ss-field">场地号：<span class="ss-field-val">${escAdmin(d.courtLabel || '')}</span></div>
+                <div class="ss-field">场地(场序)：<span class="ss-field-val">${escAdmin(d.courtLabel ? (d.courtSeq ? `${d.courtLabel}（${d.courtSeq}）` : d.courtLabel) : '')}</span></div>
                 <div class="ss-field">裁判员：<span class="ss-field-val"></span></div>
                 <div class="ss-field">开始/结束：<span class="ss-field-val">${escAdmin((d.startTime||'').split(' ')[1]||'')} ${d.finishTime?'/ '+((d.finishTime||'').split(' ')[1]||''):''}</span></div>
                 <div class="ss-field">用球数：<span class="ss-field-val"></span></div>
