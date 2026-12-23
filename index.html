@@ -235,6 +235,7 @@
 .mobile-nav-bar { display: none; }
 
 @media print {
+    .ss-link-hide-print, .admin-ss-link a, .ko-ss-link { display: none !important; }
     html, body { height: auto !important; overflow: visible !important; display: block !important; background: #ffffff !important; background-color: #ffffff !important; }
     
     /* 🌟 核心优化：去掉所有大容器的灰色背景、卡片阴影、圆角以及多余的内外空白边距 */
@@ -299,7 +300,7 @@
     .match-status-text { display: none !important; }
     @page { size: auto; margin: 10mm 10mm; }
     .sidebar, .mobile-nav-bar,#setup-view, #step1-view, #step2-view, #name-entry-view, 
-    #controls-container, .button-group, button, select, .score-inputs, .delete-btn, .qualification-box, .qr-container { display: none !important; }
+    #controls-container, .top-command-bar, .admin-modal-overlay, .button-group, button, select, .score-inputs, .delete-btn, .qualification-box, .qr-container { display: none !important; }
     .print-schedule-only .crosstable, .print-schedule-only .qualification-box, .print-schedule-only #final-standings-container { display: none !important; }
     
     /* 🌟 核心分页编排调优 */
@@ -356,6 +357,268 @@
     border: 2px dashed #e74c3c !important;
     background-color: #fff5f5 !important;
 }
+
+/* === v3.1 高效指挥台管理端 UI 重构 === */
+:root {
+    --primary-color: #10b981;
+    --primary-hover: #059669;
+    --sidebar-bg: #0f172a;
+    --surface-bg: #f1f5f9;
+    --ink-900: #0f172a;
+    --ink-600: #475569;
+    --ink-400: #94a3b8;
+    --line-subtle: #e2e8f0;
+}
+body { background-color: #f1f5f9; color: #0f172a; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+.sidebar { width: 256px; background: linear-gradient(180deg, #0f172a 0%, #162033 100%) !important; box-shadow: 4px 0 24px rgba(15, 23, 42, 0.14); }
+.sidebar-header { background: rgba(15, 23, 42, 0.55) !important; border-bottom: 1px solid rgba(255,255,255,0.08) !important; padding: 18px 16px !important; text-align: left !important; }
+.menu-label { padding: 12px 18px 6px !important; font-size: 11px !important; font-weight: 700; color: #64748b !important; letter-spacing: 0.8px; display: flex; justify-content: space-between; align-items: center; }
+.menu-item { border-radius: 10px; margin: 3px 10px; padding: 10px 14px !important; border-left: none !important; font-size: 14px; transition: all 0.16s ease; }
+.menu-item:hover { background: rgba(255,255,255,0.08) !important; color: #f8fafc !important; }
+.menu-item.active { background: linear-gradient(135deg, #10b981, #059669) !important; color: #fff !important; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.32); }
+.sidebar-count-pill { background: rgba(148,163,184,0.2); color: #cbd5e1; font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 700; }
+
+.main-content { padding: 0 !important; display: flex; flex-direction: column; overflow-y: auto; }
+.content-container { max-width: 1220px; width: 100%; margin: 0 auto; padding: 20px 26px 40px; box-sizing: border-box; }
+
+/* 顶部全局控制栏 */
+.top-command-bar {
+    position: sticky;
+    top: 0;
+    z-index: 1200;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid #e2e8f0;
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+.cmd-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 240px; }
+.cmd-title-input {
+    font-size: 16px !important;
+    font-weight: 800;
+    color: #0f172a;
+    border: 1px solid transparent !important;
+    background: #f8fafc;
+    padding: 7px 12px !important;
+    border-radius: 9px !important;
+    max-width: 340px;
+    transition: all 0.15s;
+}
+.cmd-title-input:hover, .cmd-title-input:focus { border-color: #10b981 !important; background: #fff; outline: none; }
+.cmd-channel-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    padding: 4px 8px 4px 10px;
+    border-radius: 10px;
+}
+.cmd-channel-box select {
+    width: auto !important;
+    padding: 5px 8px !important;
+    border: none !important;
+    background: transparent !important;
+    font-weight: 800;
+    color: #b45309;
+    font-size: 13px !important;
+    cursor: pointer;
+    outline: none;
+}
+.cmd-mini-btn {
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    border-radius: 8px !important;
+    font-weight: 700 !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+.cmd-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sync-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+    white-space: nowrap;
+}
+
+/* 卡片与网格系统 */
+.container { background: #fff; border-radius: 14px !important; padding: 24px 26px !important; box-shadow: 0 2px 14px rgba(15, 23, 42, 0.05) !important; border: 1px solid #e2e8f0; margin-bottom: 20px !important; }
+.section-title { font-size: 20px !important; font-weight: 800 !important; padding-left: 12px !important; border-left: 4px solid #10b981 !important; margin: 0 0 18px 0 !important; color: #0f172a; }
+.setup-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+.setup-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.sub-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 18px; }
+.sub-card-title { font-size: 14px; font-weight: 800; color: #0f172a; margin: 0 0 10px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.upload-area { padding: 26px 20px !important; border-radius: 12px !important; margin-bottom: 0 !important; background: #f8fbff !important; }
+
+/* 远程报名单位卡片 */
+.reg-unit-card { background: #fff; border: 1px solid #e2e8f0; padding: 14px; border-radius: 12px; cursor: pointer; transition: all 0.16s ease; }
+.reg-unit-card:hover { border-color: #10b981; box-shadow: 0 6px 18px rgba(16,185,129,0.14); transform: translateY(-2px); }
+.reg-warn-badge { display: inline-block; background: #fef3c7; color: #b45309; border: 1px solid #fde68a; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-top: 6px; margin-right: 4px; }
+.reg-ok-badge { display: inline-block; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-top: 6px; }
+
+/* 项目顶部工作台（位于对阵表上方，清晰分3区） */
+.project-workbench {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 14px;
+    padding: 14px 18px !important;
+    margin-bottom: 18px !important;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06) !important;
+}
+.wb-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.wb-project-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wb-project-name { font-size: 17px; font-weight: 800; color: #0f172a; }
+.wb-meta-tag { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #f1f5f9; color: #475569; }
+.wb-action-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wb-btn {
+    padding: 8px 13px !important;
+    font-size: 13px !important;
+    border-radius: 9px !important;
+    font-weight: 700 !important;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+.wb-btn-soft { background: #f1f5f9 !important; color: #334155 !important; border: 1px solid #cbd5e1 !important; }
+.wb-btn-soft:hover { background: #e2e8f0 !important; }
+
+.wb-schedule-drawer {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px dashed #cbd5e1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.wb-param-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 12px;
+}
+.wb-param-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.wb-param-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+.wb-param-row label { margin: 0; font-weight: 600; color: #334155; display: inline-flex; align-items: center; gap: 4px; }
+.wb-param-row input[type="date"], .wb-param-row input[type="time"], .wb-param-row input[type="number"] {
+    padding: 5px 8px !important;
+    font-size: 13px !important;
+    border-radius: 7px !important;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+}
+.wb-dispatch-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+.wb-dispatch-card {
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.wb-dispatch-card.local { background: #eff6ff; border: 1px solid #bfdbfe; }
+.wb-dispatch-card.global { background: #faf5ff; border: 1px solid #e9d5ff; }
+.wb-dispatch-label { font-size: 12px; font-weight: 800; }
+
+/* 模态弹窗通用样式 */
+.admin-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.62);
+    backdrop-filter: blur(3px);
+    z-index: 3200;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+.admin-modal-box {
+    background: #fff;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 780px;
+    max-height: 88vh;
+    overflow-y: auto;
+    padding: 24px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
+}
+.admin-modal-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid #e2e8f0;
+}
+.admin-modal-hdr h3 { margin: 0; font-size: 18px; font-weight: 800; color: #0f172a; }
+.export-card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.export-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 16px;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    transition: all 0.16s;
+}
+.export-card:hover { border-color: #10b981; background: #fff; box-shadow: 0 6px 18px rgba(15,23,42,0.06); }
+.export-card h4 { margin: 0 0 4px 0; font-size: 15px; color: #0f172a; }
+.export-card p { margin: 0; font-size: 12px; color: #64748b; line-height: 1.5; }
+.code-chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.code-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 10px;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f172a;
+    cursor: pointer;
+}
+.code-chip.current { background: #ecfdf5; border-color: #10b981; color: #047857; }
+.group-progress-badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; margin-left: 10px; }
+
+@media (max-width: 900px) {
+    .setup-grid-2, .setup-grid-3, .wb-param-grid, .wb-dispatch-grid, .export-card-grid { grid-template-columns: 1fr; }
+    .top-command-bar { padding: 10px 14px; }
+    .content-container { padding: 14px; }
+}
 </style>
 </head>
 <body>
@@ -380,8 +643,9 @@
             </thead>
             <tbody id="modal-athlete-list"></tbody>
         </table>
-        <div style="margin-top:20px; text-align:right; display:flex; gap:10px; justify-content:flex-end; align-items:center;">
-            <button id="modal-delete-unit-btn" class="secondary-button" style="background:#e74c3c; margin-right:auto; padding:10px 18px;">🗑️ 删除整个队伍名单</button>
+        <div style="margin-top:20px; text-align:right; display:flex; gap:10px; justify-content:flex-end; align-items:center; flex-wrap:wrap;">
+            <button id="modal-delete-unit-btn" class="secondary-button" style="background:#e74c3c; padding:10px 16px;">🗑️ 删除整个队伍名单</button>
+            <button id="modal-reset-pwd-btn" class="secondary-button" style="background:#f59e0b; margin-right:auto; padding:10px 16px; display:none;">🔑 重置领队密码(123456)</button>
             <button onclick="closeRegModal()" class="secondary-button" style="padding:10px 20px;">关闭</button>
             <button id="modal-import-btn" class="main-button" style="background:#1a73e8; padding:10px 20px;">📥 导入此单位到编排池</button>
         </div>
@@ -392,271 +656,388 @@
     <div style="font-weight: bold;">赛事助手</div>
 </div>
 
+<!-- 扫码入口弹窗 -->
+<div id="qr-access-modal" class="admin-modal-overlay" onclick="if(event.target===this) closeQRModal()">
+    <div class="admin-modal-box">
+        <div class="admin-modal-hdr">
+            <h3>📱 多端扫码与访问链接（当前频道：<span id="qr-modal-code"></span>）</h3>
+            <button onclick="closeQRModal()" style="background:none; border:none; color:#94a3b8; font-size:24px; padding:0 6px;">&times;</button>
+        </div>
+        <div class="qr-grid" id="qr-grid-body" style="margin-top:0;">
+            <div class="qr-card">
+                <div id="qr-leader" class="qr-canvas"></div>
+                <div class="qr-btn" style="background-color: #2563eb;">领队报名端</div>
+                <div id="url-leader" class="qr-url"></div>
+                <button type="button" class="wb-btn wb-btn-soft" style="margin-top:8px; width:100%; justify-content:center;" onclick="copyPortalUrl('url-leader', this)">📋 复制链接</button>
+            </div>
+            <div class="qr-card">
+                <div id="qr-umpire" class="qr-canvas"></div>
+                <div class="qr-btn" style="background-color: #10b981;">裁判执裁端</div>
+                <div id="url-umpire" class="qr-url"></div>
+                <button type="button" class="wb-btn wb-btn-soft" style="margin-top:8px; width:100%; justify-content:center;" onclick="copyPortalUrl('url-umpire', this)">📋 复制链接</button>
+            </div>
+            <div class="qr-card">
+                <div id="qr-scoreboard" class="qr-canvas"></div>
+                <div class="qr-btn" style="background-color: #7c3aed;">大屏幕 / 成绩查询</div>
+                <div id="url-scoreboard" class="qr-url"></div>
+                <button type="button" class="wb-btn wb-btn-soft" style="margin-top:8px; width:100%; justify-content:center;" onclick="copyPortalUrl('url-scoreboard', this)">📋 复制链接</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 导出与归档中心弹窗 -->
+<div id="export-center-modal" class="admin-modal-overlay" onclick="if(event.target===this) closeExportCenter()">
+    <div class="admin-modal-box">
+        <div class="admin-modal-hdr">
+            <h3>📦 导出、打印与数据备份中心</h3>
+            <button onclick="closeExportCenter()" style="background:none; border:none; color:#94a3b8; font-size:24px; padding:0 6px;">&times;</button>
+        </div>
+        <div class="export-card-grid">
+            <div class="export-card">
+                <div>
+                    <h4>🖨️ 打印当前项目表</h4>
+                    <p>仅打印当前选中的积分表、小组赛程或淘汰赛对阵图，适合张贴在对应场地旁。</p>
+                </div>
+                <button type="button" id="print-btn" class="wb-btn" style="background:#1e293b; justify-content:center;" onclick="closeExportCenter(); window.print();">🖨️ 打印当前项目</button>
+            </div>
+            <div class="export-card">
+                <div>
+                    <h4>📅 导出全局总日程</h4>
+                    <p>将全部已编排项目按「日期 → 时间 → 场地号」统一排序汇总，生成裁判长总场序表。</p>
+                </div>
+                <button type="button" class="wb-btn" style="background:#7c3aed; justify-content:center;" onclick="closeExportCenter(); exportGlobalSchedule();">📅 生成全局总日程</button>
+            </div>
+            <div class="export-card">
+                <div>
+                    <h4>🏆 导出官方总成绩册</h4>
+                    <p>汇总所有项目的最终名次总表 + 各组积分表 + 淘汰赛对阵图，一键排版打印存档。</p>
+                </div>
+                <button type="button" class="wb-btn" style="background:#059669; justify-content:center;" onclick="closeExportCenter(); exportResultBook();">🏆 导出总成绩册</button>
+            </div>
+            <div class="export-card">
+                <div>
+                    <h4>💾 项目存档备份与恢复</h4>
+                    <p>导出全部项目的 JSON 离线备份文件，或从历史 JSON 备份一键导入恢复。</p>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" id="export-json-btn" class="wb-btn wb-btn-soft" style="flex:1; justify-content:center;">⬇️ 导出 JSON</button>
+                    <button type="button" class="wb-btn" style="background:#4f46e5; flex:1; justify-content:center;" onclick="closeExportCenter(); document.getElementById('file-input').click();">📤 导入 JSON</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 赛事频道（比赛代码）管理弹窗 -->
+<div id="code-manager-modal" class="admin-modal-overlay" onclick="if(event.target===this) closeCodeManager()">
+    <div class="admin-modal-box" style="max-width:540px;">
+        <div class="admin-modal-hdr">
+            <h3>🔑 赛事频道（比赛代码）管理</h3>
+            <button onclick="closeCodeManager()" style="background:none; border:none; color:#94a3b8; font-size:24px; padding:0 6px;">&times;</button>
+        </div>
+        <p style="font-size:13px; color:#64748b; margin-top:0; line-height:1.6;">不同比赛代码的数据（报名、赛程、比分）完全独立隔离。你可以随时一键切换或新建独立赛事频道。</p>
+        <div style="display:flex; gap:8px; margin-bottom:16px;">
+            <input type="text" id="new-code-input" placeholder="输入新比赛代码，如：2026B 或 2026_GZ" style="flex:1; padding:9px 12px;">
+            <button type="button" class="main-button" style="padding:9px 18px;" onclick="createAndSwitchCode()">➕ 创建并切换</button>
+        </div>
+        <div style="font-size:12px; font-weight:700; color:#475569;">历史赛事频道（点击直接切换）：</div>
+        <div id="saved-codes-chips" class="code-chip-list"></div>
+    </div>
+</div>
+
 <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMobileSidebar()"></div>
 <div class="sidebar">
-    <div class="sidebar-header">赛事助手 v2.0</div>
+    <div class="sidebar-header">赛事助手 v3.1</div>
     <div class="sidebar-menu">
-        <div class="menu-label">基础流程</div>
+        <div class="menu-label">工作流程</div>
         <div class="menu-item active" id="nav-import" onclick="showStep(1)">
-            <span>📁</span>报名设置
+            <span>📋</span> 1. 报名中心
         </div>
         <div class="menu-item" id="nav-setup" onclick="showStep(2)">
-            <span>⚙️</span> 赛事设置
+            <span>⚙️</span> 2. 新建赛事 / 设置
         </div>
-        
-        <div class="menu-label" style="margin-top:20px;">我的比赛项目</div>
+
+        <div class="menu-label" style="margin-top:14px;">
+            <span>比赛项目</span>
+            <span id="sidebar-project-count" class="sidebar-count-pill">0</span>
+        </div>
         <div id="sidebar-tournament-list"></div>
-        <div class="menu-label" style="margin-top:20px;">系统管理</div>
-        <div class="menu-item" onclick="resetSystem()" style="color: #e74c3c;">
-            <span>🗑️</span> 一键重置系统
+
+        <div class="menu-label" style="margin-top:14px;">全局工具</div>
+        <div class="menu-item" onclick="openExportCenter()">
+            <span>📦</span> 导出与成绩册
+        </div>
+        <div class="menu-item" onclick="openQRModal()">
+            <span>📱</span> 多端扫码入口
+        </div>
+        <div class="menu-item" onclick="openCodeManager()">
+            <span>🔑</span> 切换赛事代码
+        </div>
+        <div class="menu-item" onclick="resetSystem()" style="color: #fca5a5; margin-top:10px;">
+            <span>🗑️</span> 重置当前频道
         </div>
     </div>
 </div>
 
 <div class="main-content">
+    <!-- 顶部常驻全局控制栏 -->
+    <div class="top-command-bar">
+        <div class="cmd-left">
+            <span style="font-size:18px;" title="赛事名称">🏆</span>
+            <input type="text" id="global-tournament-title" class="cmd-title-input" placeholder="点击输入赛事总名称..." oninput="syncTournamentName(this.value)">
+            <div class="cmd-channel-box" title="快速切换不同代码的独立赛事">
+                <span style="font-size:12px; font-weight:800; color:#b45309;">频道</span>
+                <select id="tournament-code-switcher" onchange="switchTournamentCodeQuick(this.value)"></select>
+                <button type="button" class="cmd-mini-btn" style="background:#f59e0b; color:#fff;" onclick="openCodeManager()">➕ 管理</button>
+            </div>
+            <input type="hidden" id="global-tournament-code">
+        </div>
+        <div class="cmd-right">
+            <span id="cloud-sync-pill" class="sync-pill">🔄 连接中...</span>
+            <button type="button" class="cmd-mini-btn" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;" onclick="openQRModal()">📱 扫码入口</button>
+            <button type="button" class="cmd-mini-btn" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;" onclick="openExportCenter()">🏆 导出/成绩册</button>
+        </div>
+    </div>
+
     <div class="content-container">
-        
-        <div id="step1-view" class="container">
-            
+        <!-- ==================== 第一步：报名中心 ==================== -->
+        <div id="step1-view">
+            <div class="setup-grid-2">
+                <div class="container" style="margin-bottom:0 !important;">
+                    <div class="sub-card-title" style="color:#1d4ed8;">
+                        <span>⚙️ 参赛组别预设</span>
+                        <span style="font-size:11px; color:#64748b; font-weight:500;">安全推送 · 不清空已报数据</span>
+                    </div>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <input type="text" id="group-config-input" placeholder="用逗号或空格隔开（如：初中组, 高中组）" style="flex:1; padding:9px 12px;">
+                        <button onclick="updateGroups()" class="blue-button" style="padding:9px 14px; white-space:nowrap;">📢 推送</button>
+                    </div>
+                </div>
 
-            <div class="container" style="background:#f0f7ff; border:1px solid #1a73e8; margin-bottom:20px;">
-                <h3 style="color:#1a73e8; margin-top:0;">⚙️ 参赛组别预设</h3>
-                <div style="display:flex; gap:10px; align-items:center;">
-                    <input type="text" id="group-config-input" placeholder="输入组别，用逗号或空格隔开（如：初中组, 高中组）" style="flex:1;">
-                    <button onclick="updateGroups()" class="blue-button">📢 推送至报名端</button>
-                </div>
-                <p style="font-size:12px; color:#666; margin-top:8px;">提示：此处设置的组别将直接出现在领队的手机下拉菜单中。</p>
-            </div>
-            
-            <div style="background: #fff8f2; padding: 12px 20px; border-radius: 8px; border: 1px solid #ffbb96; margin-bottom: 15px; display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
-                <span style="font-weight: bold; color: #d46b08; font-size: 14px;">⏱️ 远程报名截止设置：</span>
-                <input type="datetime-local" id="admin-deadline-input" style="width: 220px; padding: 6px; border: 1px solid #d9d9d9; border-radius: 4px;">
-                <button class="main-button" style="background: #fa8c16; padding: 6px 15px; font-size: 13px;" onclick="saveRegistrationDeadline()">💾 锁定截止时间</button>
-                <span id="admin-deadline-status" style="color: #8c8c8c; font-size: 13px;">未设置（无限期开放）</span>
-            </div>
-            
-            <h1 class="section-title" style="color:#1a73e8; border-left-color: #1a73e8;">第一步：名单导入</h1>
-            <div class="upload-area" id="dropZone" onclick="document.getElementById('fileInput').click()">
-                <b>📁 点击选择文件夹 或 拖入 Excel 报名表</b><br>
-                <span style="font-size:12px; color:#999;">支持自动从多个 Excel 提取名单并去重</span>
-                <input type="file" id="fileInput" multiple webkitdirectory directory accept=".xlsx, .xls" style="display:none">
-            </div>
-            <div style="margin-top: 20px; padding: 15px; border: 1px solid #e1e4e8; border-radius: 8px; background: #f9f9f9;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
-                    <h3 style="margin:0; color:#27ae60;">🌐 远程报名数据中心</h3>
-                    <div style="display:flex; gap:10px;">
-                        <button onclick="syncRemoteData()" class="main-button" style="padding: 8px 15px;">🔄 刷新状态</button>
-                        <button onclick="aggregateAllRemoteData()" class="blue-button" style="padding: 8px 15px; background-color: #f39c12;">⚡ 自动汇总全组别编排</button>
-                        <button onclick="exportRemoteSummary()" class="secondary-button" style="padding: 8px 15px; background-color: #607d8b;">📊 导出汇总明细 (.xlsx)</button>
+                <div class="container" style="margin-bottom:0 !important;">
+                    <div class="sub-card-title" style="color:#c2410c;">
+                        <span>⏱️ 远程报名截止时间</span>
+                        <span id="admin-deadline-status" style="font-size:11px; color:#64748b; font-weight:600;">未设置（无限期开放）</span>
                     </div>
-                </div>
-                <div id="remote-reg-list" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap:10px;">
-                    <p style="color:#999; font-size:12px;">点击刷新获取领队报名的最新动态...</p>
-                </div>
-            </div>            
-            <div style="display: flex; gap: 15px; margin-bottom: 20px;">
-                <button id="dlBtn" onclick="exportToExcel()" class="secondary-button" disabled>⬇️ 导出全项目汇总表 (.xlsx)</button>
-            </div>
-            <div id="parsed-projects-list" style="display: flex; flex-wrap: wrap; gap: 10px;"></div>
-<div class="qr-container">
-                <h3 style="margin: 0; color: #d46b08; font-size: 16px; display: flex; align-items: center; gap: 8px;">
-                    📱 系统访问入口（扫码使用）
-                </h3>
-                <div class="qr-grid">
-                    <div class="qr-card">
-                        <div id="qr-leader" class="qr-canvas"></div>
-                        <div class="qr-btn" style="background-color: #1a73e8;">领队报名</div>
-                        <div id="url-leader" class="qr-url"></div>
-                    </div>
-                    <div class="qr-card">
-                        <div id="qr-umpire" class="qr-canvas"></div>
-                        <div class="qr-btn" style="background-color: #27ae60;">裁判录入</div>
-                        <div id="url-umpire" class="qr-url"></div>
-                    </div>
-                    <div class="qr-card">
-                        <div id="qr-scoreboard" class="qr-canvas"></div>
-                        <div class="qr-btn" style="background-color: #8b5cf6;">大屏幕 / 成绩查询</div>
-                        <div id="url-scoreboard" class="qr-url"></div>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <input type="datetime-local" id="admin-deadline-input" style="flex:1; padding:8px 10px;">
+                        <button class="main-button" style="background:#ea580c; padding:9px 14px; white-space:nowrap;" onclick="saveRegistrationDeadline()">💾 锁定</button>
                     </div>
                 </div>
             </div>
-        </div> <div id="step2-view" class="container" style="display:none;">
-            <h1 class="section-title">第二步：赛事基础设置</h1>
+
+            <div class="container">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                    <h2 class="section-title" style="margin:0 !important;">🌐 远程报名数据中心</h2>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <button onclick="syncRemoteData()" class="wb-btn wb-btn-soft">🔄 刷新列表</button>
+                        <button onclick="aggregateAllRemoteData()" class="wb-btn" style="background:#f59e0b;">⚡ 一键汇总全组别到编排池</button>
+                        <button onclick="exportRemoteSummary()" class="wb-btn" style="background:#475569;">📊 导出报名明细 (.xlsx)</button>
+                    </div>
+                </div>
+                <div id="remote-reg-list" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap:12px;">
+                    <p style="color:#94a3b8; font-size:13px;">正在同步领队报名动态...</p>
+                </div>
+            </div>
+
+            <div class="container">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                    <h2 class="section-title" style="margin:0 !important; border-left-color:#2563eb !important;">📁 本地 Excel / Word 导入与项目编排池</h2>
+                    <button id="dlBtn" onclick="exportToExcel()" class="wb-btn wb-btn-soft" disabled>⬇️ 导出全项目汇总表 (.xlsx)</button>
+                </div>
+                <div class="upload-area" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                    <b>📁 点击选择文件夹 或 拖入 Excel 报名表</b><br>
+                    <span style="font-size:12px; color:#64748b;">支持自动从多个 Excel 提取名单并去重，与上方远程报名共用编排池</span>
+                    <input type="file" id="fileInput" multiple webkitdirectory directory accept=".xlsx, .xls" style="display:none">
+                </div>
+                <div id="parsed-projects-list" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px;"></div>
+            </div>
+        </div>
+
+        <!-- ==================== 第二步：赛事基础设置 ==================== -->
+        <div id="step2-view" class="container" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:20px;">
+                <h1 class="section-title" style="margin:0 !important;">第二步：新建项目与赛制设置</h1>
+                <button type="button" class="wb-btn wb-btn-soft" onclick="document.getElementById('file-input').click()">📤 从 JSON 备份导入项目</button>
+            </div>
             <form id="setup-form">
-                <div class="form-group mb-3" style="background: #f8fbff; padding: 15px; border-radius: 8px; border: 1px solid #1a73e8;">
-                    <label style="font-weight:bold; color:#1a73e8;">🏆 赛事名称 </label>
-                    <input type="text" id="global-tournament-title" class="form-control" placeholder="例如：2026年德阳市青少年羽毛球联赛" oninput="syncTournamentName(this.value)">
-                </div>
-<div class="form-group mb-3" style="background: #fff7e6; padding: 15px; border-radius: 8px; border: 1px solid #ffa940;">
-    <label style="font-weight:bold; color:#d46b08;">🔑 比赛代码 (更改代码后页面会自动刷新并切换频道)</label>
-    <input type="text" id="global-tournament-code" class="form-control" placeholder="请输入比赛代码，例如：2026A" onchange="updateTournamentCode(this.value)">
-</div>
-                <div class="form-group mb-3">
-                    <label style="font-weight:bold;">项目名称</label>
-                    <input type="text" id="sport-name" class="form-control" value="新比赛" required>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-col">
-                        <label style="font-weight:bold;">参赛人数/队数</label>
-                        <input type="number" id="num-participants" class="form-control" value="8" min="2" required>
+                <div class="sub-card" style="margin-bottom:18px;">
+                    <div class="form-group" style="margin-bottom:16px;">
+                        <label style="font-weight:700;">项目名称（如：初中组男子单打、混合团体）</label>
+                        <input type="text" id="sport-name" class="form-control" value="新比赛" required>
                     </div>
-
-                    <div class="form-col">
-                        <label style="font-weight:bold;">运动项目</label>
-                        <select id="sport-type-select" class="form-control">
-                            <option value="badminton">羽毛球 (单项)</option>
-                            <option value="table_tennis">乒乓球</option>
-                            <option value="basketball">篮球</option>
-                            <option value="generic">自定义 (通用记分牌)</option>
-                            <option value="badminton_team" style="color: #1a73e8; font-weight: bold;">🏸 羽毛球团体赛</option>
-                        </select>
-                    </div>
-
-                    <div class="form-col">
-                        <label style="font-weight:bold;">赛制选择</label>
-                        <select id="tournament-type" class="form-control" onchange="toggleRRSettings()">
-                            <option value="knockout">单败淘汰赛</option>
-                            <option value="round-robin">小组循环赛</option>
-                            <option value="mixed">混合赛制</option>
-                        </select>
-                    </div>
-
-                    <div class="form-col">
-                        <label style="font-weight:bold;">局数设置</label>
-                        <select id="match-format" class="form-control">
-                            <option value="1">单场/局决胜</option>
-                            <option value="3" selected>三局两胜</option>
-                            <option value="5">五局三胜</option>
-                            <option value="7">七局四胜</option>
-                        </select>
-                    </div>
-
-                    <div class="form-col">
-                        <label style="font-weight:bold;">每局分制</label>
-                        <select id="point-system" class="form-control">
-                            <option value="21" selected>21分制（11分间歇/30封顶）</option>
-                            <option value="15">15分制（8分间歇/21封顶）</option>
-                        </select>
-                    </div>
-
-                    <div class="form-col">
-                        <label style="font-weight:bold;">决胜方式（金球）</label>
-                        <select id="golden-point" class="form-control">
-                            <option value="0" selected>常规追分（净胜2分至封顶）</option>
-                            <option value="1">金球决胜（14平/20平一球定胜）</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div id="round-robin-settings" style="display:none; margin-top: 20px; padding: 20px; background: #fdfdfd; border: 1px solid #eee; border-radius: 8px;">
-                    <h4 style="margin-top:0; color: var(--primary-color);">⚙️ 循环赛/小组赛规则</h4>
-                    <div class="form-row" style="flex-wrap: wrap;">
-    <div class="form-col"><label>常规胜积分</label><input type="number" id="pts-win" value="3"></div>
-    <div class="form-col"><label>常规平局积分</label><input type="number" id="pts-draw" value="0"></div>
-    <div class="form-col"><label>常规负积分</label><input type="number" id="pts-loss" value="0"></div>
-    <div class="form-col"><label>点球胜积分</label><input type="number" id="pts-pen-win" value="2"></div>
-    <div class="form-col"><label>点球负积分</label><input type="number" id="pts-pen-loss" value="0"></div>
-    <div class="form-col"><label>小组数 (留空自动)</label><input type="number" id="num-groups" placeholder="自动计算"></div>
-    <div class="form-col"><label>每组出线人数</label><input type="number" id="num-advance-per-group" value="2"></div>
-</div>
-                </div>
-                <div id="team-event-settings" style="display:none; margin-top: 20px; padding: 20px; background: #f0f7ff; border: 1px solid #bae7ff; border-radius: 8px;">
-                    <h4 style="margin-top:0; color: #1890ff;">🏸 团体赛设置</h4>
-                    <div class="form-row">
-                        <div class="form-col">
-                            <label>胜场要求</label>
-                            <select id="team-match-count" class="form-control">
-                                <option value="3">三场两胜制</option>
-                                <option value="5" selected>五场三胜制</option>
+                    <div class="setup-grid-3">
+                        <div>
+                            <label style="font-weight:700;">参赛人数 / 队数</label>
+                            <input type="number" id="num-participants" class="form-control" value="8" min="2" required>
+                        </div>
+                        <div>
+                            <label style="font-weight:700;">运动项目</label>
+                            <select id="sport-type-select" class="form-control">
+                                <option value="badminton">羽毛球 (单项)</option>
+                                <option value="table_tennis">乒乓球</option>
+                                <option value="basketball">篮球</option>
+                                <option value="generic">自定义 (通用记分牌)</option>
+                                <option value="badminton_team" style="color: #1a73e8; font-weight: bold;">🏸 羽毛球团体赛</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-weight:700;">赛制选择</label>
+                            <select id="tournament-type" class="form-control" onchange="toggleRRSettings()">
+                                <option value="knockout">单败淘汰赛</option>
+                                <option value="round-robin">小组循环赛</option>
+                                <option value="mixed">混合赛制（小组+淘汰）</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-weight:700;">局数设置</label>
+                            <select id="match-format" class="form-control">
+                                <option value="1">单场/局决胜</option>
+                                <option value="3" selected>三局两胜</option>
+                                <option value="5">五局三胜</option>
+                                <option value="7">七局四胜</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-weight:700;">每局分制</label>
+                            <select id="point-system" class="form-control">
+                                <option value="21" selected>21分制（11分间歇/30封顶）</option>
+                                <option value="15">15分制（8分间歇/21封顶）</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style="font-weight:700;">决胜方式（金球）</label>
+                            <select id="golden-point" class="form-control">
+                                <option value="0" selected>常规追分（净胜2分至封顶）</option>
+                                <option value="1">金球决胜（14平/20平一球定胜）</option>
                             </select>
                         </div>
                     </div>
-                    <p style="margin:12px 0 0 0; font-size:13px; color:#555; line-height:1.6;">
-                        出场顺序与选手名单不在管理端设置：比赛下发后，由裁判端逐场选择项目（男单/女单/男双/女双/混双）并分别盲填隐藏锁定后揭晓开赛。
+                </div>
+
+                <div id="round-robin-settings" style="display:none; margin-bottom: 18px; padding: 18px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px;">
+                    <h4 style="margin:0 0 12px 0; color: #047857;">⚙️ 循环赛 / 小组赛积分与出线规则（随本项目独立保存）</h4>
+                    <div class="setup-grid-3">
+                        <div><label>常规胜积分</label><input type="number" id="pts-win" value="3"></div>
+                        <div><label>常规平局积分</label><input type="number" id="pts-draw" value="0"></div>
+                        <div><label>常规负积分</label><input type="number" id="pts-loss" value="0"></div>
+                        <div><label>点球胜积分</label><input type="number" id="pts-pen-win" value="2"></div>
+                        <div><label>点球负积分</label><input type="number" id="pts-pen-loss" value="0"></div>
+                        <div><label>小组数（留空自动）</label><input type="number" id="num-groups" placeholder="自动计算"></div>
+                        <div><label>每组出线人数</label><input type="number" id="num-advance-per-group" value="2"></div>
+                    </div>
+                </div>
+
+                <div id="team-event-settings" style="display:none; margin-bottom: 18px; padding: 18px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px;">
+                    <h4 style="margin:0 0 10px 0; color: #1d4ed8;">🏸 团体赛赛制设置</h4>
+                    <div style="max-width:260px;">
+                        <label>胜场要求</label>
+                        <select id="team-match-count" class="form-control">
+                            <option value="3">三场两胜制</option>
+                            <option value="5" selected>五场三胜制</option>
+                        </select>
+                    </div>
+                    <p style="margin:10px 0 0 0; font-size:13px; color:#475569; line-height:1.6;">
+                        出场顺序与选手名单不在管理端预填：比赛推送后，由裁判端逐场选择项目（男单/女单/男双/女双/混双）并由双方盲填锁定后揭晓开赛。
                     </p>
                 </div>
-                <div class="mt-4" style="text-align: right; margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
-                    <button type="button" onclick="document.getElementById('file-input').click()" style="background-color: #6366f1;">📤 导入备份项目</button>
-                    <button type="button" class="main-button" onclick="toNameEntry()">下一步：核对名单 ➡️</button>
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                    <button type="button" class="wb-btn wb-btn-soft" onclick="showStep(1)">⬅️ 返回报名中心</button>
+                    <button type="button" class="main-button" onclick="toNameEntry()">下一步：核对参赛名单 ➡️</button>
                 </div>
             </form>
         </div>
 
+        <!-- ==================== 第三步：核对参赛名单 ==================== -->
         <div id="name-entry-view" class="container" style="display:none;">
             <h2 class="section-title">第三步：核对参赛名单</h2>
-            <div class="name-input-toggle" style="margin-bottom: 20px; display: flex; gap: 10px;">
+            <div class="name-input-toggle" style="margin-bottom: 16px; display: flex; gap: 8px;">
                 <button id="toggle-manual" type="button" class="main-button" style="background:#fff; color:#333; border:1px solid #ddd;">手动微调</button>
                 <button id="toggle-batch" type="button" class="main-button">批量粘贴</button>
             </div>
             <div id="manual-inputs" class="name-input-grid" style="display:none;"></div>
             <div id="batch-input">
-                <textarea id="participants-list" placeholder="每行一个选手名" style="min-height: 250px;"></textarea>
+                <textarea id="participants-list" placeholder="每行一个选手名" style="min-height: 240px;"></textarea>
             </div>
-            <div class="button-group mt-4">
-                <button type="button" id="back-to-setup" class="secondary-button" onclick="showStep(2)">返回修改配置</button>
-                <button type="button" id="generate-btn" class="main-button" onclick="generateTournament()">🚀 确认生成对阵表</button>
+            <div class="button-group" style="justify-content:flex-end;">
+                <button type="button" id="back-to-setup" class="wb-btn wb-btn-soft" onclick="showStep(2)">⬅️ 返回修改配置</button>
+                <button type="button" id="generate-btn" class="main-button" onclick="generateTournament()">🚀 确认生成对阵表 / 积分表</button>
+            </div>
+        </div>
+
+        <!-- ==================== 项目顶部高效工作台（原底部控制区升级置顶） ==================== -->
+        <div id="controls-container" class="project-workbench" style="display:none;">
+            <div class="wb-top-row">
+                <div class="wb-project-meta">
+                    <span class="wb-project-name" id="wb-current-title">当前项目</span>
+                    <span class="wb-meta-tag" id="wb-current-meta">赛制信息</span>
+                </div>
+                <div class="wb-action-group">
+                    <button type="button" id="refresh-btn" class="wb-btn wb-btn-soft" title="重新随机抽签">🔀 重抽签</button>
+                    <button type="button" id="toggle-edit-names-btn" class="wb-btn wb-btn-soft">✏️ 修正名单</button>
+                    <button type="button" id="save-btn" class="wb-btn" style="background:#10b981;">💾 保存同步</button>
+                    <button type="button" id="wb-sched-toggle-btn" class="wb-btn" style="background:#2563eb;" onclick="toggleScheduleDrawer()">📅 排场与推流 ▾</button>
+                    <button type="button" class="wb-btn" style="background:#0f172a;" onclick="openExportCenter()">🖨️ 导出/成绩册</button>
+                </div>
+            </div>
+
+            <!-- 可折叠的排场与推流面板 -->
+            <div id="wb-schedule-drawer" class="wb-schedule-drawer">
+                <div class="wb-param-grid">
+                    <div class="wb-param-card">
+                        <div class="wb-param-row">
+                            <label>📅 首日：<input type="date" id="global-start-date" style="width:136px;"></label>
+                            <label style="color:#dc2626; font-weight:700;"><input type="checkbox" id="skip-holidays-checkbox" checked> 🚫 避开法定节假日</label>
+                        </div>
+                        <div class="wb-param-row">
+                            <span style="font-weight:700; color:#475569;">🗓️ 比赛日：</span>
+                            <div id="match-weekdays" style="display:flex; gap:10px; flex-wrap:wrap;">
+                                <label><input type="checkbox" value="1">周一</label>
+                                <label><input type="checkbox" value="2">周二</label>
+                                <label><input type="checkbox" value="3">周三</label>
+                                <label><input type="checkbox" value="4">周四</label>
+                                <label><input type="checkbox" value="5">周五</label>
+                                <label><input type="checkbox" value="6">周六</label>
+                                <label><input type="checkbox" value="0">周日</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="wb-param-card">
+                        <div class="wb-param-row">
+                            <label>🏟️ 场地数：<input type="number" id="controls-global-courts" value="2" min="1" style="width:58px;"></label>
+                            <label>⏱️ 单场(分)：<input type="number" id="global-duration" value="40" style="width:58px;"></label>
+                        </div>
+                        <div class="wb-param-row">
+                            <label style="color:#d97706;">上午：<input type="time" id="global-start-time" value="" style="width:94px;"> ~ <input type="time" id="morning-end-time" value="" style="width:94px;"></label>
+                            <label style="color:#dc2626;">下午：<input type="time" id="afternoon-start-time" value="16:00" style="width:94px;"> ~ <input type="time" id="afternoon-end-time" value="17:30" style="width:94px;"></label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wb-dispatch-grid">
+                    <div class="wb-dispatch-card local">
+                        <span class="wb-dispatch-label" style="color:#1d4ed8;">📌 仅操作当前项目</span>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" onclick="assignGlobalCourts('controls-global-courts')" class="wb-btn" style="background:#2563eb;">⚡ 编排本项目</button>
+                            <button type="button" onclick="pushAllScheduledMatches()" class="wb-btn" style="background:#f59e0b;">📤 推送本项目到裁判端</button>
+                        </div>
+                    </div>
+                    <div class="wb-dispatch-card global">
+                        <span class="wb-dispatch-label" style="color:#7e22ce;">🌎 全赛事跨项目（自动防兼项撞场）</span>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" onclick="assignEverythingGlobal('controls-global-courts')" class="wb-btn" style="background:#dc2626;">🌎 一键全局编排</button>
+                            <button type="button" onclick="pushEverythingGlobal()" class="wb-btn" style="background:#7c3aed;">🌍 一键推送全部</button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <div id="results" style="margin-top: 30px;"></div>
-
-        <div id="controls-container" class="container" style="display:none; padding: 25px 35px; margin-top: 30px;">
-           <div style="background: #ebf5ff; padding: 15px 25px; border-radius: 8px; border: 1px solid #409eff; margin-bottom: 25px; display: flex; flex-direction: column; gap: 15px;">
-    <div style="color: #1a73e8; font-size: 16px; font-weight: bold; display: flex; align-items: center; gap: 8px;">🌐 全局编排参数设置</div>
-    
-    <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap; background: #fff; padding: 10px; border-radius: 6px; border: 1px solid #cce5ff;">
-    <label style="margin:0; font-weight:bold; color:#1a73e8;">📅 比赛首日：</label>
-    <input type="date" id="global-start-date" style="width: 135px; padding: 5px;">
-    
-   <label style="margin:0; font-weight:bold; color:#1a73e8; margin-left: 5px;">🗓️ 比赛日：</label>
-<div id="match-weekdays" style="display: flex; gap: 8px; align-items: center; font-size: 13px;">
-    <label><input type="checkbox" value="1"> 周一</label>
-    <label><input type="checkbox" value="2"> 周二</label>
-    <label><input type="checkbox" value="3"> 周三</label>
-    <label><input type="checkbox" value="4"> 周四</label>
-    <label><input type="checkbox" value="5"> 周五</label>
-    <label><input type="checkbox" value="6"> 周六</label>
-    <label><input type="checkbox" value="0"> 周日</label>
-</div>
-
-<!-- 独立放置并加红色提示 -->
-<label style="margin:0; font-weight:bold;  margin-left: 5px; color: #e74c3c; ">
-    <input type="checkbox" id="skip-holidays-checkbox" checked> 🚫 避开法定节假日
-</label>
-</div>
-    
-    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-        <label style="margin:0;">场地数：</label>
-        <input type="number" id="controls-global-courts" value="2" min="1" style="width: 55px; padding: 5px;">
-        <label style="margin:0;">时长(分)：</label>
-        <input type="number" id="global-duration" value="40" style="width: 55px; padding: 5px;">
-        <label style="color: #e67e22; margin:0;">上午开始：</label>
-        <input type="time" id="global-start-time" value="" style="width: 95px; padding: 5px;">
-        <label style="color: #e67e22; margin:0;">上午截止：</label>
-        <input type="time" id="morning-end-time" value="" style="width: 95px; padding: 5px;">
-        <label style="color: #e74c3c; margin:0;">下午开始：</label>
-        <input type="time" id="afternoon-start-time" value="16:00" style="width: 95px; padding: 5px;">
-        <label style="color: #e74c3c; margin:0;">下午截止：</label>
-        <input type="time" id="afternoon-end-time" value="17:30" style="width: 95px; padding: 5px;">
-        
-        <button type="button" onclick="assignGlobalCourts('controls-global-courts')" class="blue-button" style="padding: 8px 15px; background-color: #1a73e8;">⚡ 编排当前组别</button>
-        <button type="button" onclick="pushAllScheduledMatches()" class="blue-button" style="padding: 8px 15px; background-color: #f39c12;">📤 推送当前组别</button>
-        <button type="button" onclick="assignEverythingGlobal('controls-global-courts')" class="secondary-button" style="padding: 8px 15px; background-color: #e74c3c;">🌎 一键全局编排</button>
-        <button type="button" onclick="pushEverythingGlobal()" class="blue-button" style="padding: 8px 15px; background-color: #9c27b0;">🌍 一键推送全部</button>
-    </div>
-</div>
-
-            <div class="button-group" style="justify-content: center; gap: 12px;">
-                <button id="refresh-btn" style="background-color: #f59e0b;">🔀 随机重抽签</button>
-                <button id="toggle-edit-names-btn" style="background-color: #10b981;">✏️ 修正名单</button>
-                <button id="save-btn" style="background-color: #10b981;">💾 保存本地</button>
-                <button id="print-btn" style="background-color: #1f2937;">🖨️ 打印当前表</button>
-                <button onclick="exportGlobalSchedule()" style="background-color: #8b5cf6;">🌍 导出全局总日程</button>
-                <button onclick="exportResultBook()" style="background-color: #059669; font-weight: bold; border: 2px solid #fff;">🏆 导出总成绩册</button>
-                <button id="export-json-btn" style="background-color: #9ca3af;">💾 备份项目</button>
-            </div>
-        </div>
+        <!-- ==================== 积分表与淘汰赛对阵图主展示区 ==================== -->
+        <div id="results"></div>
     </div>
 </div>
 
@@ -668,9 +1049,80 @@ const socket = io(window.location.origin);
 // 1. 静默读取本地存储的比赛代码（如果没有，默认分配一个如 2026A）
 let tournamentCode = localStorage.getItem('current_tournament_code') || "2026A";
 
-// 2. 连上服务器后立即加入对应代码房间
+let cloudSaveTimer = null;
+function scheduleCloudStateSave() {
+    if (!socket || !socket.connected) return;
+    if (cloudSaveTimer) clearTimeout(cloudSaveTimer);
+    cloudSaveTimer = setTimeout(() => {
+        try {
+            socket.emit('save_tournaments_state', allTournaments);
+            const pill = document.getElementById('cloud-sync-pill');
+            if (pill) pill.textContent = '☁️ 云端已同步 ' + new Date().toLocaleTimeString('zh-CN', {hour12:false});
+        } catch (e) { console.warn('云端同步跳过:', e); }
+    }, 1200);
+}
+
+function toggleQRDrawer() {
+    const body = document.getElementById('qr-grid-body');
+    const btn = document.getElementById('qr-toggle-btn');
+    if (!body) return;
+    const isHidden = body.style.display === 'none';
+    body.style.display = isHidden ? '' : 'none';
+    if (btn) btn.textContent = isHidden ? '🔼 收起二维码' : '🔽 展开二维码';
+}
+
+// 2. 连上服务器后立即加入房间 + 拉取云端存档恢复 + 补同步离线完赛成绩
 socket.on('connect', () => {
     socket.emit('join_tournament', tournamentCode);
+    socket.emit('get_tournaments_state');
+    socket.emit('request_finished_sync');
+    const pill = document.getElementById('cloud-sync-pill');
+    if (pill) pill.textContent = '🟢 已联机 · 实时同步';
+});
+
+socket.on('disconnect', () => {
+    const pill = document.getElementById('cloud-sync-pill');
+    if (pill) pill.textContent = '🟠 连接断开 · 重连中';
+});
+
+socket.on('admin_notice', (msg) => {
+    if (msg) alert(msg);
+});
+
+socket.on('tournaments_state_data', async (payload) => {
+    if (!payload) return;
+    const serverState = payload.tournamentsState;
+    // 若本地 IndexedDB 为空而服务器有云端备份，自动无缝恢复
+    if (serverState && Object.keys(allTournaments).length === 0 && Object.keys(serverState).length > 0) {
+        for (const id of Object.keys(serverState)) {
+            allTournaments[id] = serverState[id];
+            try { await dbMgr.put(serverState[id]); } catch (e) {}
+        }
+        renderSidebarList();
+        const ids = Object.keys(allTournaments);
+        if (ids.length > 0) setActive(ids[ids.length - 1]);
+        const pill = document.getElementById('cloud-sync-pill');
+        if (pill) pill.textContent = `☁️ 已从服务器恢复 ${ids.length} 个项目`;
+    }
+    if (Array.isArray(payload.finishedResults) && payload.finishedResults.length > 0) {
+        for (const res of payload.finishedResults) {
+            await applyFinishedResultToManager(res, true);
+        }
+    }
+});
+
+socket.on('sync_finished_results', async (list) => {
+    if (!Array.isArray(list) || list.length === 0) return;
+    let applied = 0;
+    for (const res of list) {
+        const didApply = await applyFinishedResultToManager(res, true);
+        if (didApply) applied++;
+    }
+    if (applied > 0) {
+        scheduleCloudStateSave();
+        const pill = document.getElementById('cloud-sync-pill');
+        if (pill) pill.textContent = `✅ 自动补录 ${applied} 场离线完赛成绩`;
+    }
 });
 
 // 3. 页面渲染完成后统一初始化代码显示、二维码入口与赛事名称
@@ -680,8 +1132,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const sidebarHeader = document.querySelector('.sidebar-header');
     if (sidebarHeader) {
-        sidebarHeader.innerHTML = `赛事助手 v2.0 <br><span style="font-size:12px; color:#f39c12">当前代码: ${tournamentCode}</span>`;
+        sidebarHeader.innerHTML = `<div style="font-size:17px; font-weight:800; letter-spacing:0.4px; color:#fff;">🏸 赛事指挥台 <span style="font-size:11px; background:#10b981; padding:2px 6px; border-radius:6px; vertical-align:middle;">v3.1</span></div><div style="font-size:12px; color:#94a3b8; margin-top:5px;">当前频道：<b style="color:#fbbf24;">${tournamentCode}</b></div>`;
     }
+    initTournamentCodeSwitcher();
 
     renderAccessQRCodes();
 
@@ -694,6 +1147,115 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // 4. 新增函数：当你在页面里修改了代码输入框后触发
+// === v3.1 多赛事频道快捷切换与弹窗控制 ===
+function getSavedTournamentCodes() {
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem('saved_tournament_codes') || '[]'); } catch (e) {}
+    if (!Array.isArray(list)) list = [];
+    if (!list.includes(tournamentCode)) {
+        list.unshift(tournamentCode);
+        localStorage.setItem('saved_tournament_codes', JSON.stringify(list));
+    }
+    return list;
+}
+
+function initTournamentCodeSwitcher() {
+    const sel = document.getElementById('tournament-code-switcher');
+    const codes = getSavedTournamentCodes();
+    if (sel) {
+        sel.innerHTML = codes.map(c => {
+            const labelName = localStorage.getItem(`globalTournamentName_${c}`);
+            const text = labelName && labelName !== '体育赛事管理系统' ? `${c} · ${labelName.slice(0, 10)}` : c;
+            return `<option value="${c}" ${c === tournamentCode ? 'selected' : ''}>${text}</option>`;
+        }).join('');
+    }
+    renderCodeManagerChips();
+}
+
+function switchTournamentCodeQuick(code) {
+    if (!code || code === tournamentCode) return;
+    updateTournamentCode(code);
+}
+
+function openCodeManager() {
+    renderCodeManagerChips();
+    const modal = document.getElementById('code-manager-modal');
+    if (modal) modal.style.display = 'flex';
+}
+function closeCodeManager() {
+    const modal = document.getElementById('code-manager-modal');
+    if (modal) modal.style.display = 'none';
+}
+function renderCodeManagerChips() {
+    const box = document.getElementById('saved-codes-chips');
+    if (!box) return;
+    const codes = getSavedTournamentCodes();
+    box.innerHTML = codes.map(c => {
+        const isCurr = c === tournamentCode;
+        const tName = localStorage.getItem(`globalTournamentName_${c}`) || '';
+        const nameHint = tName && tName !== '体育赛事管理系统' ? ` (${tName.slice(0, 12)})` : '';
+        const delHtml = !isCurr ? `<span onclick="event.stopPropagation(); removeSavedCode('${c}')" style="color:#94a3b8; font-size:15px; padding:0 2px;" title="从快捷列表移除">&times;</span>` : '';
+        return `<div class="code-chip ${isCurr ? 'current' : ''}" onclick="switchTournamentCodeQuick('${c}')">
+            <span>${isCurr ? '● ' : ''}${c}${nameHint}</span>${delHtml}
+        </div>`;
+    }).join('');
+}
+function createAndSwitchCode() {
+    const inp = document.getElementById('new-code-input');
+    const val = (inp?.value || '').trim();
+    if (!val) return alert('请输入比赛代码，例如：2026B');
+    const list = getSavedTournamentCodes();
+    if (!list.includes(val)) {
+        list.unshift(val);
+        localStorage.setItem('saved_tournament_codes', JSON.stringify(list));
+    }
+    updateTournamentCode(val);
+}
+function removeSavedCode(code) {
+    let list = getSavedTournamentCodes().filter(c => c !== code);
+    localStorage.setItem('saved_tournament_codes', JSON.stringify(list));
+    initTournamentCodeSwitcher();
+}
+
+function openQRModal() {
+    const span = document.getElementById('qr-modal-code');
+    if (span) span.textContent = tournamentCode;
+    renderAccessQRCodes();
+    const modal = document.getElementById('qr-access-modal');
+    if (modal) modal.style.display = 'flex';
+}
+function closeQRModal() {
+    const modal = document.getElementById('qr-access-modal');
+    if (modal) modal.style.display = 'none';
+}
+function copyPortalUrl(urlId, btn) {
+    const txt = document.getElementById(urlId)?.innerText || '';
+    if (!txt) return;
+    navigator.clipboard?.writeText(txt).then(() => {
+        const old = btn.textContent;
+        btn.textContent = '✅ 已复制';
+        setTimeout(() => { btn.textContent = old; }, 1400);
+    }).catch(() => prompt('请复制链接：', txt));
+}
+
+function openExportCenter() {
+    const modal = document.getElementById('export-center-modal');
+    if (modal) modal.style.display = 'flex';
+}
+function closeExportCenter() {
+    const modal = document.getElementById('export-center-modal');
+    if (modal) modal.style.display = 'none';
+}
+
+function toggleScheduleDrawer() {
+    const drawer = document.getElementById('wb-schedule-drawer');
+    const btn = document.getElementById('wb-sched-toggle-btn');
+    if (!drawer) return;
+    const isHidden = drawer.style.display === 'none';
+    drawer.style.display = isHidden ? 'flex' : 'none';
+    if (btn) btn.textContent = isHidden ? '📅 排场与推流 ▴' : '📅 排场与推流 ▾';
+}
+
 function updateTournamentCode(newCode) {
     newCode = newCode.trim();
     if (!newCode) {
@@ -718,6 +1280,10 @@ socket.on('score_to_manager', (data) => {
 });
 
 socket.on('result_to_manager', async (data) => {
+    await applyFinishedResultToManager(data, false);
+});
+
+async function applyFinishedResultToManager(data, isCatchUp = false) {
     const set1 = parseInt(data.setScore1 !== undefined ? data.setScore1 : data.score1);
     const set2 = parseInt(data.setScore2 !== undefined ? data.setScore2 : data.score2);
     const matchId = data.id;
@@ -751,20 +1317,21 @@ socket.on('result_to_manager', async (data) => {
         
         // 🌟 核心修复点 2：智能美化排版
         // 如果含有具体的每局小分明细（且不是团体赛总分提示），用小字自动排版在下方，否则只留干净的大比分
+        const ssBtnHtml = `<div class="ss-link-hide-print ko-ss-link" style="margin-top:2px;"><a href="javascript:void(0)" onclick="event.stopPropagation(); openAdminScoresheet('${matchId}')" style="font-size:10px; color:#2563eb; text-decoration:underline;">📋计分表</a></div>`;
         if (data.details && !data.details.includes("团体总比分")) {
-            scoreDisplay.innerHTML = `<span style="font-weight:900; font-size:13px;">${set1} : ${set2}</span><br><small style="font-size:10px; color:#666; white-space:nowrap; display:block; margin-top:2px;">(${data.details})</small>`;
+            scoreDisplay.innerHTML = `<span style="font-weight:900; font-size:13px;">${set1} : ${set2}</span><br><small style="font-size:10px; color:#666; white-space:nowrap; display:block; margin-top:2px;">(${data.details})</small>${ssBtnHtml}`;
             scoreDisplay.style.height = "auto";
             scoreDisplay.style.textAlign = "center";
             scoreDisplay.style.padding = "4px 6px";
         } else {
-            scoreDisplay.innerHTML = `${set1} : ${set2}`;
+            scoreDisplay.innerHTML = `<span style="font-weight:900; font-size:13px;">${set1} : ${set2}</span>${ssBtnHtml}`;
+            scoreDisplay.style.height = "auto";
+            scoreDisplay.style.textAlign = "center";
         }
         
         if (!matchNode.querySelector('.final-score')) matchNode.appendChild(scoreDisplay);
         
         matchNode.classList.add('decided');
-        const courtTag = matchNode.querySelector('.court-tag');
-        if (courtTag) courtTag.style.display = 'none';
         const winnerSlot = (set1 > set2) ? 'top' : 'bottom';
         const loserSlot = (set1 > set2) ? 'bottom' : 'top';
         const winnerNode = matchNode.querySelector(`[data-slot="${winnerSlot}"]`);
@@ -809,7 +1376,7 @@ socket.on('result_to_manager', async (data) => {
                 if (bracket.id.indexOf('58') === -1) {
                     if (r === totalR - 2) updateSlot('bronze', 'unplayed', loserHtml, doc);
                    if (r === totalR - 3) {
-    updateSlot((m <= 1) ? '58_semi_1' : '58_semi_2', 'unplayed', loserHtml, doc); }
+    updateSlot((m <= 1) ? '58_semi_1' : '58_semi_2', 'unplayed', loserHtml); }
                 } else {
                     if (r === 0) updateSlot('78_final', 'unplayed', loserHtml, doc);
                 }
@@ -835,8 +1402,25 @@ socket.on('result_to_manager', async (data) => {
                 if (idx1 !== -1 && idx2 !== -1) {
                     const cell1 = crossTable.rows[idx1 + 1].cells[idx2 + 1];
                     const cell2 = crossTable.rows[idx2 + 1].cells[idx1 + 1];
-                    cell1.innerHTML = `<strong>${set1}:${set2}</strong>`;
-                    cell2.innerHTML = `<strong>${set2}:${set1}</strong>`;
+                    const rawDetails = (data.details && !String(data.details).includes("团体总比分")) ? String(data.details).trim() : '';
+                    const flippedDetails = rawDetails ? rawDetails.split(/\s+/).map(s => {
+                        const p = s.split(':');
+                        return p.length === 2 ? `${p[1]}:${p[0]}` : s;
+                    }).join(' ') : '';
+                    const d1Html = rawDetails ? `<br><small style="font-size:10px; color:#555; font-weight:normal; white-space:nowrap;">${rawDetails}</small>` : '';
+                    const d2Html = flippedDetails ? `<br><small style="font-size:10px; color:#555; font-weight:normal; white-space:nowrap;">${flippedDetails}</small>` : '';
+                    if (isCatchUp && cell1.querySelector('strong')) return false;
+                    cell1.innerHTML = `<strong>${set1}:${set2}</strong>${d1Html}`;
+                    cell2.innerHTML = `<strong>${set2}:${set1}</strong>${d2Html}`;
+                    // 仅在对阵日程单元格保留计分表入口（打印/导出总成绩册时自动隐藏）
+                    matchNode.setAttribute('data-match-details', rawDetails);
+                    if (!matchNode.querySelector('.admin-ss-link')) {
+                        const link = doc.createElement('div');
+                        link.className = 'admin-ss-link';
+                        link.style.cssText = 'margin-top:3px; font-size:11px; color:#2563eb;';
+                        link.innerHTML = `${rawDetails ? `<span style="color:#555; margin-right:6px;">${rawDetails}</span>` : ''}<a class="ss-link-hide-print" href="javascript:void(0)" onclick="event.stopPropagation(); openAdminScoresheet('${matchId}')" style="color:#2563eb; text-decoration:underline;">📋查看/下载计分表</a>`;
+                        matchNode.appendChild(link);
+                    }
                     calculateGroupStandings(crossTable, doc, projectId);
                 }
             }
@@ -851,7 +1435,9 @@ socket.on('result_to_manager', async (data) => {
         allTournaments[projectId].html = doc.body.innerHTML;
     }
     await dbMgr.put(allTournaments[projectId]);
-});
+    if (!isCatchUp) scheduleCloudStateSave();
+    return true;
+}
 
 socket.on('all_registrations_data', (data) => {
     remoteRegCache = data;
@@ -866,12 +1452,34 @@ socket.on('all_registrations_data', (data) => {
     for (let unit in data) {
         const reg = data[unit];
         if(!reg.athletes || reg.athletes.length === 0) continue;
+        // 实时校验异常（未配对双打 / 未勾项目）
+        const doubleBuckets = {};
+        let emptyEventCount = 0;
+        const groupSet = new Set();
+        reg.athletes.forEach(a => {
+            const g = a.group || reg.group || '未设组别';
+            groupSet.add(g);
+            if (!a.single && !a.team && !String(a.double || '').trim()) emptyEventCount++;
+            const dk = String(a.double || '').trim().toUpperCase();
+            if (dk) {
+                const bk = g + '::' + dk;
+                doubleBuckets[bk] = (doubleBuckets[bk] || 0) + 1;
+            }
+        });
+        const badDoubles = Object.values(doubleBuckets).filter(c => c % 2 !== 0).length;
+        let badgesHtml = '';
+        if (badDoubles > 0) badgesHtml += `<span class="reg-warn-badge">⚠️ ${badDoubles}组双打落单</span>`;
+        if (emptyEventCount > 0) badgesHtml += `<span class="reg-warn-badge">⚠️ ${emptyEventCount}人未选项目</span>`;
+        if (!badgesHtml) badgesHtml = `<span class="reg-ok-badge">✓ 校验通过</span>`;
+
+        const groupLabel = Array.from(groupSet).join(' / ');
         const card = document.createElement('div');
-        card.style.cssText = "background:white; border:1px solid #ddd; padding:12px; border-radius:8px; cursor:pointer; transition:0.2s; min-width:180px;";
+        card.className = 'reg-unit-card';
         card.innerHTML = `
-            <div style="font-weight:bold; color:#333; font-size:16px;">${unit}</div>
-            <div style="font-size:12px; color:#666; margin-top:5px;">${reg.group || '未设组别'} | ${reg.athletes.length}人</div>
-            <div style="font-size:11px; color:#27ae60; margin-top:8px; text-align:right;">查看远程详情 &raquo;</div>
+            <div style="font-weight:800; color:#0f172a; font-size:15px;">${unit}</div>
+            <div style="font-size:12px; color:#64748b; margin-top:4px;">${groupLabel} · <b>${reg.athletes.length}</b>人</div>
+            <div>${badgesHtml}</div>
+            <div style="font-size:11px; color:#10b981; font-weight:700; margin-top:8px; text-align:right;">查看与导入 &raquo;</div>
         `;
         card.onclick = () => showUnitDetails(unit);
         container.appendChild(card);
@@ -893,16 +1501,18 @@ function updateGroups() {
     const groups = val.split(/[,，\s]+/).filter(g => g.trim());
     if(groups.length === 0) return alert("请至少输入一个组别");
     socket.emit('set_groups', groups);
-    alert("✅ 组别配置已推送！报名端已同步更新。");
+    alert("✅ 组别配置已安全推送！已报名的单位数据将完整保留，不会被清空。");
 }
 
 function importRemoteToSystem(unit, reg) {
+    // 防止重复点击导致同一单位选手在编排池中翻倍
+    rawDataPool = rawDataPool.filter(p => p.team !== unit);
     const fakeRows = reg.athletes.map(a => {
-        return { "姓名": a.name, "性别": a.sex || a.gender || "男", "单位": unit, "组别": reg.group, "团体": a.team ? "1" : "", "单打": a.single ? "√" : "", "双打": a.double || "" };
+        return { "姓名": a.name, "性别": a.gender || a.sex || "男", "单位": unit, "组别": a.group || reg.group || "公开组", "团体": a.team ? "1" : "", "单打": a.single ? "√" : "", "双打": a.double || "" };
     });
     const colMap = { name: "姓名", gender: "性别", unit: "单位", group: "组别", team: "团体", single: "单打", double: "双打" };
     parseDataToPool(fakeRows, colMap, unit, reg.group);
-    alert(`✅ 已成功将 ${unit} 的名单导入编排池，请在下方选择项目开始编排。`);
+    alert(`✅ 已成功将 ${unit} 的名单导入编排池（自动去重），请在下方选择项目开始编排。`);
 }
 
 function toggleRRSettings() {
@@ -969,8 +1579,15 @@ async function generateTournament() {
     // 出场顺序改为裁判端逐场录入，管理端仅保存团体赛赛制（三场两胜/五场三胜）
     const tieFormat = (sportType === 'badminton_team') ? (parseInt(document.getElementById('team-match-count').value, 10) || 5) : 0;
 
+    const scoringRules = {
+        win: parseInt(document.getElementById('pts-win')?.value ?? '3', 10),
+        draw: parseInt(document.getElementById('pts-draw')?.value ?? '0', 10),
+        loss: parseInt(document.getElementById('pts-loss')?.value ?? '0', 10),
+        penWin: parseInt(document.getElementById('pts-pen-win')?.value ?? '2', 10),
+        penLoss: parseInt(document.getElementById('pts-pen-loss')?.value ?? '0', 10)
+    };
     // 永久写入项目大存档中
-    allTournaments[id] = { id, sportName: name, type, matchFormat: format, pointSystem, goldenPoint, sportType: sportType, html: html, players, count, group: detectedGroup, tieFormat, teamOrder: [], teamRosters: projectRosters };
+    allTournaments[id] = { id, sportName: name, type, matchFormat: format, pointSystem, goldenPoint, sportType: sportType, html: html, players, count, group: detectedGroup, tieFormat, teamOrder: [], teamRosters: projectRosters, scoringRules };
     setActive(id);
     saveData(false);
 }
@@ -1040,9 +1657,9 @@ function pushToCourt(matchId, courtNum, isBatch = false, rootNode = document) {
 async function pushEverythingGlobal() {
     const ids = Object.keys(allTournaments);
     if (ids.length === 0) return;
-    if (!confirm(`🌍 准备推送所有项目（共 ${ids.length} 个）的未赛场次？`)) return;
+    if (!confirm(`🌍 准备推送所有项目（共 ${ids.length} 个）的未赛场次？\n（仅刷新待赛队列，不会影响正在进行和已完赛的场次及计分表）`)) return;
 
-    socket.emit('clear_court_queues', 'all');
+    socket.emit('clear_court_queues', { court: 'all', mode: 'waiting_only' });
     let totalCount = 0;
     const parser = new DOMParser();
 
@@ -1069,8 +1686,8 @@ async function pushEverythingGlobal() {
 }
 
 function pushAllScheduledMatches() {
-    if (!confirm("即将推送当前项目所有比赛。是否清空裁判端现有的积压比赛？")) return;
-    socket.emit('clear_court_queues', 'all');
+    if (!confirm("即将推送当前项目的未赛场次到裁判端。\n（安全模式：仅刷新待赛队列，正在执裁和已完赛记录将被完整保留）")) return;
+    socket.emit('clear_court_queues', { court: 'all', mode: 'waiting_only' });
     const allMatches = ui.results.querySelectorAll('.match:not(.decided), .schedule-table td');
     let count = 0;
 
@@ -1259,6 +1876,8 @@ let draggedItem = null;
 
 function renderSidebarList() {
     ui.tournamentList.innerHTML = '';
+    const countBadge = document.getElementById('sidebar-project-count');
+    if (countBadge) countBadge.textContent = Object.keys(allTournaments).length;
     let order = JSON.parse(localStorage.getItem(`tournament_order_${tournamentCode}`) || "[]");
     let sortedIds = Object.keys(allTournaments);
     if (order.length > 0) {
@@ -1318,7 +1937,15 @@ function setActive(id) {
     document.getElementById('step1-view').style.display = 'none';
     document.getElementById('step2-view').style.display = 'none';
     document.getElementById('name-entry-view').style.display = 'none';
-    ui.results.innerHTML = allTournaments[id].html;
+    const curT = allTournaments[id];
+    const wbTitle = document.getElementById('wb-current-title');
+    const wbMeta = document.getElementById('wb-current-meta');
+    if (wbTitle) wbTitle.textContent = curT.sportName || '当前项目';
+    if (wbMeta) {
+        const typeMap = { 'knockout': '单败淘汰', 'round-robin': '小组循环', 'mixed': '混合赛制' };
+        wbMeta.textContent = `${typeMap[curT.type] || curT.type} · ${curT.matchFormat || 3}局${Math.ceil((curT.matchFormat||3)/2)}胜 · ${curT.pointSystem || 21}分制 · ${curT.players ? curT.players.length : curT.count}队/人`;
+    }
+    ui.results.innerHTML = curT.html;
     ui.results.style.display = 'block';
     ui.controls.style.display = 'block';
     renderSidebarList(); 
@@ -1539,11 +2166,11 @@ function showUnitDetails(unit, source = 'remote') {
     let html = "";
 
     // 格式化输出通用行的辅助核心
-    const renderTableRow = (name, sex, projectText, idText, phoneText, deleteActionHtml, rowBg = "") => {
+    const renderTableRow = (name, sex, groupText, projectText, idText, phoneText, deleteActionHtml, rowBg = "") => {
         return `<tr style="${rowBg}">
             <td style="white-space:nowrap; text-align:center;"><b>${name}</b></td>
             <td>${sex}</td>
-            <td>${reg.group}</td>
+            <td>${groupText || reg.group || '未设组别'}</td>
             <td>${projectText}</td>
             <td style="font-family:monospace; font-size:12px;">${idText}</td>
             <td style="font-family:monospace; font-size:12px;">${phoneText}</td>
@@ -1556,7 +2183,7 @@ function showUnitDetails(unit, source = 'remote') {
         html += `<tr style="background:#f0f7ff; font-weight:bold;"><td colspan="7"><b>🏸 单打名单 (${singles.length}人)</b></td></tr>`;
         singles.forEach(a => {
             const btnHtml = `<button class="btn-danger" style="background:#f56c6c; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:12px; cursor:pointer;" onclick="deleteSingleRemoteAthlete('${unit}', '${a.name}', '${source}')">删除</button>`;
-            html += renderTableRow(a.name, a.gender || a.sex || '男', "单打", a.id || '-', a.phone || '-', btnHtml, "");
+            html += renderTableRow(a.name, a.gender || a.sex || '男', a.group || reg.group, "单打", a.id || '-', a.phone || '-', btnHtml, "");
         });
     }
 
@@ -1565,7 +2192,7 @@ function showUnitDetails(unit, source = 'remote') {
     if (source === 'remote') {
         let remotePairs = {};
         doubles.forEach(a => {
-            const key = String(a.double || "").trim().toUpperCase();
+            const key = (a.group || reg.group || "") + "::" + String(a.double || "").trim().toUpperCase();
             if (!remotePairs[key]) remotePairs[key] = [];
             remotePairs[key].push(a);
         });
@@ -1586,7 +2213,7 @@ function showUnitDetails(unit, source = 'remote') {
                         projectText: `<span style="color:#fa8c16;">双打 [${eventType}]</span>`,
                         id: `${p1.id || '-'} / ${p2.id || '-'}`,
                         phone: `${p1.phone || '-'} / ${p2.phone || '-'}`,
-                        p1Name: p1.name, p2Name: p2.name
+                        group: p1.group || reg.group, p1Name: p1.name, p2Name: p2.name
                     });
                 } else {
                     const p1Gender = p1.gender || p1.sex || '男';
@@ -1594,7 +2221,7 @@ function showUnitDetails(unit, source = 'remote') {
                         name: p1.name, sex: p1Gender,
                         projectText: `<span style="color:#fa8c16;">双打 [待配对:${key}]</span>`,
                         id: p1.id || '-', phone: p1.phone || '-',
-                        p1Name: p1.name, p2Name: ''
+                        group: p1.group || reg.group, p1Name: p1.name, p2Name: ''
                     });
                 }
             }
@@ -1613,7 +2240,7 @@ function showUnitDetails(unit, source = 'remote') {
         html += `<tr style="background:#fff7e6; font-weight:bold;"><td colspan="7"><b>👥 双打名单 (已组合)</b></td></tr>`;
         pairedDoubles.forEach(pair => {
             const btnHtml = `<button class="btn-danger" style="background:#fa8c16; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:12px; cursor:pointer;" onclick="deleteRemoteDoublePair('${unit}', '${pair.p1Name}', '${pair.p2Name}', '${source}')">删除</button>`;
-            html += renderTableRow(pair.name, pair.sex, pair.projectText, pair.id, pair.phone, btnHtml, "");
+            html += renderTableRow(pair.name, pair.sex, pair.group || reg.group, pair.projectText, pair.id, pair.phone, btnHtml, "");
         });
     }
 
@@ -1622,17 +2249,27 @@ function showUnitDetails(unit, source = 'remote') {
         html += `<tr style="background:#f6ffed; font-weight:bold;"><td colspan="7"><b>🏆 团体赛报名明细 (${teams.length}人)</b></td></tr>`;
         teams.forEach(a => {
             const btnHtml = `<button class="btn-danger" style="background:#f56c6c; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:12px; cursor:pointer;" onclick="deleteSingleRemoteAthlete('${unit}', '${a.name}', '${source}')">删除</button>`;
-            html += renderTableRow(a.name, a.gender || a.sex || '男', `<span style="color:#52c41a; font-weight:bold;">团体赛</span>`, a.id || '-', a.phone || '-', btnHtml, "background:#fafafa;");
+            html += renderTableRow(a.name, a.gender || a.sex || '男', a.group || reg.group, `<span style="color:#52c41a; font-weight:bold;">团体赛</span>`, a.id || '-', a.phone || '-', btnHtml, "background:#fafafa;");
         });
     }
 
     tbody.innerHTML = html || '<tr><td colspan="7" style="text-align:center; color:#999; padding:20px;">该队伍下暂无明细报名项</td></tr>';
     
     const deleteUnitBtn = document.getElementById('modal-delete-unit-btn');
+    const resetPwdBtn = document.getElementById('modal-reset-pwd-btn');
     if (source === 'local') {
         deleteUnitBtn.style.display = 'none';
+        if (resetPwdBtn) resetPwdBtn.style.display = 'none';
     } else {
         deleteUnitBtn.style.display = 'block';
+        if (resetPwdBtn) {
+            resetPwdBtn.style.display = 'block';
+            resetPwdBtn.onclick = () => {
+                if (confirm(`确定将“${unit}”的领队修改密码重置为 123456 吗？`)) {
+                    socket.emit('admin_reset_unit_password', { unit });
+                }
+            };
+        }
         deleteUnitBtn.onclick = () => {
             if (confirm(`⚠️ 极度危险操作！\n您确定要【彻底删除】“${unit}”在服务器上的全部远程报名档案吗？\n删除后领队端数据将清空且不可恢复！`)) {
                 socket.emit('admin_delete_unit', { unit: unit });
@@ -1790,7 +2427,7 @@ function aggregateAllRemoteData() {
         const reg = remoteRegCache[unit];
         if (!reg.athletes) return;
         reg.athletes.forEach(a => {
-            allAthletesRows.push({ "姓名": a.name, "性别": a.gender || a.sex || "男", "组别": reg.group, "单位": unit, "团体": a.team ? "1" : "", "单打": a.single ? "√" : "", "双打": a.double || "" });
+            allAthletesRows.push({ "姓名": a.name, "性别": a.gender || a.sex || "男", "组别": a.group || reg.group || "公开组", "单位": unit, "团体": a.team ? "1" : "", "单打": a.single ? "√" : "", "双打": a.double || "" });
         });
     });
     const colMap = { name: "姓名", gender: "性别", group: "组别", team: "团体", single: "单打", double: "双打", unit: "单位" };
@@ -1940,7 +2577,9 @@ function exportResultBook() {
         }
 
         /* 终极自适应防切断！彻底阻断系统主界面原生的 flex 布局与高宽限制，允许表格行平滑跨页 */
+        .ss-link-hide-print, .admin-ss-link a, .ko-ss-link { display: none !important; }
         @media print {
+            .ss-link-hide-print, .admin-ss-link a, .ko-ss-link { display: none !important; }
             html, body, .main-content, .content-container, #results {
                 display: block !important;
                 height: auto !important;
@@ -2080,7 +2719,7 @@ function exportRemoteSummary() {
         const reg = remoteRegCache[unit];
         if (!reg.athletes) return;
         reg.athletes.forEach((a, index) => {
-            exportData.push({ "序号": index + 1, "姓名": a.name, "性别": a.sex || a.gender, "代表单位": unit, "参赛组别": reg.group, "单打": a.single ? "√" : "", "双打": a.double || "", "团体": a.team ? "√" : "", "身份证号/学籍号": a.id || "", "联系电话": a.phone || "" });
+            exportData.push({ "序号": index + 1, "姓名": a.name, "性别": a.gender || a.sex, "代表单位": unit, "参赛组别": a.group || reg.group || "", "单打": a.single ? "√" : "", "双打": a.double || "", "团体": a.team ? "√" : "", "身份证号/学籍号": a.id || "", "联系电话": a.phone || "" });
         });
     });
     const wb = XLSX.utils.book_new();
@@ -2175,10 +2814,13 @@ async function refreshTournament() {
 }
 
 async function saveData(alertUser = true) {
-    if (activeId && ui.results.style.display !== 'none') allTournaments[activeId].html = ui.results.innerHTML;
+    if (activeId && allTournaments[activeId] && ui.results.style.display !== 'none') {
+        allTournaments[activeId].html = ui.results.innerHTML;
+    }
     try {
-        await dbMgr.put(allTournaments[activeId]);
-        if (alertUser) alert("已保存");
+        if (activeId && allTournaments[activeId]) await dbMgr.put(allTournaments[activeId]);
+        scheduleCloudStateSave();
+        if (alertUser) alert("✅ 已保存到本地并同步至服务器云端！");
     } catch (e) { alert("保存失败: " + e); }
 }
 
@@ -2699,10 +3341,8 @@ groupHtml += `<table class="data-table crosstable"><thead><tr><th>${isSingleGrou
         groupHtml += schedHtml + '</tbody></table></div>'; html += groupHtml;
     });
 
-    if (isMixed) {
-        html += `<div id="mixed-ko-section"><div id="mixed-ko-content"></div></div>`;
-        setTimeout(() => { prepareMixedBracketPlaceholder(); }, 50);
-    }
+    if (isMixed) html += `<div id="mixed-ko-section"><div id="mixed-ko-content"></div></div>`;
+    setTimeout(() => { prepareMixedBracketPlaceholder(); }, 50);
     return html; 
 }
 
@@ -2834,8 +3474,9 @@ function collectMatchesFromElement(root) {
                 if (tText === "轮空" || bText === "轮空") return;
 
                 const isFinal = (rIdx === koRounds.length - 1);
-                // 1/4决赛设为 10；半决赛设为 60（排在 5-8半决赛 50 之后）；冠亚军决赛设为 140（最后一场）
-                const weight = isFinal ? 140 : (rIdx === 0 ? 10 : 60); 
+                const isSemi = (koRounds.length >= 2 && rIdx === koRounds.length - 2);
+                // 支持 8/16/32/64 签表顺序递增：早期轮次 10,20,30...；半决赛 60（排在5-8半决赛50后）；冠亚军决赛 500
+                const weight = isFinal ? 500 : (isSemi ? 60 : (10 + rIdx * 10)); 
                 queue.push({ node: m, type: 'ko', round: weight, totalRounds: koRounds.length });
             });
         });
@@ -2978,13 +3619,27 @@ function applySchedulingLogic(matchQueue, inputId) {
             }
         }
 
-        const getReadyTime = (name) => { 
-            if (!name || name === "待定" || name === "轮空" || name.includes("负者") || name.includes("胜者")) return 0; 
-            return playerBusyUntil[name] ? (playerBusyUntil[name] + restTime) : 0; 
+        // 提取单个运动员姓名（兼顾单打与双打组合"张三/李四(单位)"），防止跨项兼项撞场
+        const extractPlayerKeys = (raw) => {
+            if (!raw || raw === "待定" || raw === "轮空" || raw.includes("负者") || raw.includes("胜者") || raw.includes("组第")) return [];
+            const cleaned = raw.replace(/[（(][^）)]*[）)]/g, '').trim();
+            return cleaned.split(/[\/、&+]+/).map(s => s.trim()).filter(s => s.length > 0);
+        };
+        const pKeys = [...extractPlayerKeys(p1), ...extractPlayerKeys(p2)];
+        const getReadyTime = (keys) => {
+            let maxT = 0;
+            keys.forEach(k => {
+                if (playerBusyUntil[k]) maxT = Math.max(maxT, playerBusyUntil[k] + restTime);
+            });
+            return maxT;
         };
 
-        const playersReadyAt = Math.max(getReadyTime(p1), getReadyTime(p2));
-        let bestCourtIdx = index % numCourts;
+        const playersReadyAt = getReadyTime(pKeys);
+        // 选择最早空闲的场地（而非死板取模），大幅提高多场地利用率
+        let bestCourtIdx = 0;
+        for (let c = 1; c < numCourts; c++) {
+            if (courtUsage[c] < courtUsage[bestCourtIdx]) bestCourtIdx = c;
+        }
         let startTime = Math.max(courtUsage[bestCourtIdx], playersReadyAt);
 
         // 上午打完，跨入下午开始时间
@@ -3011,6 +3666,7 @@ function applySchedulingLogic(matchQueue, inputId) {
             tag.className = 'court-tag';
             tag.style.backgroundColor = color;
             tag.setAttribute('data-date', datePrefix.trim());
+            tag.setAttribute('data-iso-date', getISODateStr(currentDate));
             tag.setAttribute('data-time', timeStr);
             tag.setAttribute('data-court', courtNum);
             tag.innerHTML = `${datePrefix}${timeStr} | ${courtNum}号场 <span style="cursor:pointer; margin-left:5px; border-left:1px solid #fff; padding-left:5px;" onclick="event.stopPropagation(); pushToCourt('${match.node.id}', ${courtNum})">⚡推送</span>`;
@@ -3020,6 +3676,7 @@ function applySchedulingLogic(matchQueue, inputId) {
             info.className = 'court-info';
             info.style.color = color;
             info.setAttribute('data-date', datePrefix.trim());
+            info.setAttribute('data-iso-date', getISODateStr(currentDate));
             info.setAttribute('data-time', timeStr);
             info.setAttribute('data-court', courtNum);
             info.innerHTML = `<br>${datePrefix}${timeStr} ${courtNum}号场`;
@@ -3028,8 +3685,7 @@ function applySchedulingLogic(matchQueue, inputId) {
 
         const finishTime = startTime + duration;
         courtUsage[bestCourtIdx] = finishTime;
-        if (p1 && p1 !== "待定" && p1 !== "轮空") playerBusyUntil[p1] = finishTime;
-        if (p2 && p2 !== "待定" && p2 !== "轮空") playerBusyUntil[p2] = finishTime;
+        pKeys.forEach(k => { playerBusyUntil[k] = finishTime; });
     });
 }
 function assignGlobalCourts(inputId) {
@@ -3088,13 +3744,12 @@ function calculateGroupStandings(table, rootNode = document, projectId = activeI
     const groupContainer = table.closest('.group-container'); 
     const scheduleTable = groupContainer ? groupContainer.querySelector('.schedule-table') : null;
 
-    const winPts = document.getElementById('pts-win') ? parseInt(document.getElementById('pts-win').value) : 3;
-    const drawPts = document.getElementById('pts-draw') ? parseInt(document.getElementById('pts-draw').value) : 1;
-    const lossPts = document.getElementById('pts-loss') ? parseInt(document.getElementById('pts-loss').value) : 0;
-    
-    // 获取点球胜负积分
-    const penWinPts = document.getElementById('pts-pen-win') ? parseInt(document.getElementById('pts-pen-win').value) : 2;
-    const penLossPts = document.getElementById('pts-pen-loss') ? parseInt(document.getElementById('pts-pen-loss').value) : 1;
+    const tRules = (allTournaments[projectId] && allTournaments[projectId].scoringRules) || null;
+    const winPts = tRules ? tRules.win : (document.getElementById('pts-win') ? parseInt(document.getElementById('pts-win').value) : 3);
+    const drawPts = tRules ? tRules.draw : (document.getElementById('pts-draw') ? parseInt(document.getElementById('pts-draw').value) : 0);
+    const lossPts = tRules ? tRules.loss : (document.getElementById('pts-loss') ? parseInt(document.getElementById('pts-loss').value) : 0);
+    const penWinPts = tRules ? tRules.penWin : (document.getElementById('pts-pen-win') ? parseInt(document.getElementById('pts-pen-win').value) : 2);
+    const penLossPts = tRules ? tRules.penLoss : (document.getElementById('pts-pen-loss') ? parseInt(document.getElementById('pts-pen-loss').value) : 0);
 
     let stats = []; 
     let anyMatchPlayed = false; 
@@ -3189,23 +3844,78 @@ function calculateGroupStandings(table, rootNode = document, projectId = activeI
         return; 
     }
 
+    // 统计本组总场次与已完赛场次，避免小组赛未打完就提前把淘汰赛推上场
+    const totalExpectedMatches = (rows.length * (rows.length - 1)) / 2;
+    let finishedMatchesInGroup = 0;
+    const h2hWinner = {}; // "idxA_idxB" -> 1 if A beat B, -1 if B beat A
+    for (let r1 = 0; r1 < rows.length; r1++) {
+        for (let r2 = r1 + 1; r2 < rows.length; r2++) {
+            const cText = rows[r1].cells[r2 + 1]?.innerText?.trim() || "";
+            const m = cText.match(/^(\d+)\s*[:：\-\s]\s*(\d+)/);
+            if (m) {
+                finishedMatchesInGroup++;
+                const aScore = parseInt(m[1]), bScore = parseInt(m[2]);
+                if (aScore > bScore) { h2hWinner[`${r1}_${r2}`] = 1; h2hWinner[`${r2}_${r1}`] = -1; }
+                else if (aScore < bScore) { h2hWinner[`${r1}_${r2}`] = -1; h2hWinner[`${r2}_${r1}`] = 1; }
+            }
+        }
+    }
+    const isGroupComplete = (totalExpectedMatches > 0 && finishedMatchesInGroup >= totalExpectedMatches);
+
+    // 绑定行索引便于胜负关系（H2H）比较
+    stats.forEach((s, idx) => { s.rowIndex = idx; });
+
+    // 统计各积分段人数：若恰好两人同分，优先按两人之间胜负关系（H2H）排定
+    const ptsCount = {};
+    stats.filter(s => s.hasPlayed).forEach(s => { ptsCount[s.pts] = (ptsCount[s.pts] || 0) + 1; });
+
     const sorted = stats.filter(s => s.hasPlayed).sort((a, b) => { 
-        if (b.pts !== a.pts) return b.pts - a.pts; 
+        if (b.pts !== a.pts) return b.pts - a.pts;
+        if (ptsCount[a.pts] === 2) {
+            const h2h = h2hWinner[`${a.rowIndex}_${b.rowIndex}`];
+            if (h2h) return -h2h; // h2h === 1 表示 a 胜 b，a 排前面
+        }
         return b.net - a.net; 
     });
 
     stats.forEach(s => s.row.cells[s.row.cells.length - 1].innerText = ""); 
     let currentRank = 1;
     sorted.forEach((item, index) => {
-        if (!(index > 0 && item.pts === sorted[index - 1].pts && item.net === sorted[index - 1].net)) currentRank = index + 1;
+        const prev = index > 0 ? sorted[index - 1] : null;
+        const tiedWithPrev = prev && item.pts === prev.pts && item.net === prev.net && !(ptsCount[item.pts] === 2 && h2hWinner[`${item.rowIndex}_${prev.rowIndex}`]);
+        if (!tiedWithPrev) currentRank = index + 1;
         item.row.cells[item.row.cells.length - 1].innerText = currentRank;
-        if (groupContainer) { 
+        // 仅当本小组全部场次完赛后，自动填充出线名额并联动淘汰赛
+        if (groupContainer && isGroupComplete) { 
             const select = groupContainer.querySelector(`.rank-${index + 1}`); 
             if (select) select.value = (item.isInvalidRanking && item.pts <= lossPts) ? "轮空" : item.name; 
         }
     });
 
-    syncMixedBracket(rootNode, projectId); 
+    if (groupContainer) {
+        const qBox = groupContainer.querySelector('.qualification-box');
+        if (qBox) {
+            let badge = qBox.querySelector('.group-progress-badge');
+            if (!badge) {
+                badge = document.createElement('span');
+                badge.className = 'group-progress-badge';
+                qBox.appendChild(badge);
+            }
+            if (isGroupComplete) {
+                badge.style.background = '#ecfdf5';
+                badge.style.color = '#047857';
+                badge.textContent = `✅ 小组完赛 (${finishedMatchesInGroup}/${totalExpectedMatches}) · 已自动出线`;
+            } else {
+                badge.style.background = '#fef3c7';
+                badge.style.color = '#b45309';
+                badge.textContent = `⏳ 进行中 (${finishedMatchesInGroup}/${totalExpectedMatches}场) · 完赛后自动出线`;
+            }
+        }
+    }
+
+    if (isGroupComplete) {
+        syncMixedBracket(rootNode, projectId);
+    } 
     if (rootNode === document) { 
         updateStandings(); 
         saveData(false); 
@@ -3290,7 +4000,8 @@ function exportGlobalSchedule() {
             if (tag && tag.innerText.includes('号场')) {
                 const tagText = tag.innerText.trim();
 
-                // 提取日期
+                // 提取日期（含跨年安全 ISO 日期）
+                let isoDate = tag.getAttribute('data-iso-date') || "";
                 let dateStr = tag.getAttribute('data-date') || "";
                 if (!dateStr) {
                     const dateMatch = tagText.match(/(\d{2,4}-)?\d{1,2}-\d{1,2}(\([^)]+\))?/);
@@ -3344,6 +4055,7 @@ p2 = cleanSeed(p2);
 
                 if (timeStr && courtNum) {
                     allMatches.push({ 
+                        isoDate: isoDate || dateStr,
                         dateStr: dateStr,
                         time: timeStr, 
                         court: courtNum, 
@@ -3362,9 +4074,9 @@ p2 = cleanSeed(p2);
 
     if (allMatches.length === 0) return alert("未发现已编排的赛程，请先点击【编排】。");
 
-    // 核心时间推进排序
+    // 核心时间推进排序（支持跨年 YYYY-MM-DD 精确排序）
     allMatches.sort((a, b) => { 
-        if (a.dateStr !== b.dateStr) return a.dateStr.localeCompare(b.dateStr); 
+        if (a.isoDate !== b.isoDate) return a.isoDate.localeCompare(b.isoDate); 
         if (a.time !== b.time) return a.time.localeCompare(b.time); 
         return a.court - b.court; 
     });
@@ -3543,6 +4255,221 @@ if (typeof socket !== 'undefined') {
             matchNode.classList.remove('locked-match');
         }
     });
+}
+</script>
+
+<!-- 管理端标准计分表预览/下载弹窗 -->
+<div id="admin-scoresheet-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.82); z-index:99999; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#f3f4f6; color:#111; width:100%; max-width:1080px; max-height:92vh; border-radius:10px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.5);">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#111827; color:#fff; flex-wrap:wrap; gap:8px;">
+            <span style="font-weight:bold; font-size:15px;">📋 官方标准计分表</span>
+            <div style="display:flex; gap:8px;">
+                <button type="button" onclick="printAdminScoresheet()" style="background:#059669; color:#fff; border:none; padding:7px 14px; border-radius:6px; cursor:pointer; font-weight:bold;">🖨️ 打印 / 存PDF</button>
+                <button type="button" onclick="downloadAdminScoresheet()" style="background:#2563eb; color:#fff; border:none; padding:7px 14px; border-radius:6px; cursor:pointer; font-weight:bold;">💾 下载计分表 (.html)</button>
+                <button type="button" onclick="closeAdminScoresheet()" style="background:#4b5563; color:#fff; border:none; padding:7px 14px; border-radius:6px; cursor:pointer; font-weight:bold;">关闭</button>
+            </div>
+        </div>
+        <div id="admin-scoresheet-body" style="flex:1; overflow:auto; padding:14px; background:#e5e7eb;"></div>
+    </div>
+</div>
+<script>
+let adminCurrentSsHtml = '';
+let adminCurrentSsName = '计分表.html';
+
+function escAdmin(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function buildAdminFallbackSheet(res) {
+    const sets = (res.details && res.details !== 'undefined') ? String(res.details).trim().split(/\s+/).filter(Boolean) : [];
+    const sc = String(res.finalScore || '0:0').split(':').map(n => parseInt(n, 10) || 0);
+    const p1 = String(res.p1 || '甲方').replace(/[\(（].*?[\)）]/g, '').trim();
+    const p2 = String(res.p2 || '乙方').replace(/[\(（].*?[\)）]/g, '').trim();
+    const u1 = (String(res.p1 || '').match(/[\(（](.*?)[\)）]/) || [])[1] || '';
+    const u2 = (String(res.p2 || '').match(/[\(（](.*?)[\)）]/) || [])[1] || '';
+    const p1Arr = p1.split('/').map(s => s.trim()).filter(Boolean);
+    const p2Arr = p2.split('/').map(s => s.trim()).filter(Boolean);
+    const d = res.scoresheetData || {};
+    const isDoubles = (d.p1Players && d.p1Players.length > 1) || p1Arr.length > 1 || p2Arr.length > 1;
+    const labels = isDoubles
+        ? [(d.p1Players && d.p1Players[0]) || p1Arr[0] || '甲方1', (d.p1Players && d.p1Players[1]) || p1Arr[1] || '甲方2', (d.p2Players && d.p2Players[0]) || p2Arr[0] || '乙方1', (d.p2Players && d.p2Players[1]) || p2Arr[1] || '乙方2']
+        : [(d.p1Players && d.p1Players[0]) || p1Arr[0] || '甲方', (d.p2Players && d.p2Players[0]) || p2Arr[0] || '乙方'];
+    const numRows = labels.length;
+    const COLS = 38;
+    const intPt = (d.pointSystem === 15) ? 8 : 11;
+    let stripsHtml = '';
+    let rendered = 0;
+    const pointLog = Array.isArray(d.pointLog) ? d.pointLog : [];
+    const setHist = Array.isArray(d.setHistory) && d.setHistory.length ? d.setHistory : sets;
+    const s1 = d.sets1 !== undefined ? d.sets1 : sc[0];
+    const s2 = d.sets2 !== undefined ? d.sets2 : sc[1];
+
+    const drawStrip = (rowsMatrix, endCol, intCol) => {
+        let h = '<table class="ss-strip">';
+        for (let r = 0; r < numRows; r++) {
+            const isB = (numRows === 4 && r >= 2) || (numRows === 2 && r === 1);
+            const isSplit = (numRows === 4 && r === 2) || (numRows === 2 && r === 1);
+            const trCls = [isSplit ? 'ss-side-split' : '', isB ? 'ss-side-b-bg' : ''].filter(Boolean).join(' ');
+            h += `<tr${trCls ? ` class="${trCls}"` : ''}><td class="ss-row-label">${escAdmin(labels[r])}</td>`;
+            for (let c = 0; c < COLS; c++) {
+                const v = (rowsMatrix[r] && rowsMatrix[r][c] !== undefined) ? rowsMatrix[r][c] : '';
+                const cl = [];
+                if (v === 'S' || v === 'R') cl.push('ss-sr-cell');
+                if (c === intCol) cl.push('ss-int-col');
+                if (c === endCol) cl.push(r === 0 ? 'ss-end-top' : (r === numRows - 1 ? 'ss-end-bot' : 'ss-end-mid'));
+                h += `<td${cl.length ? ` class="${cl.join(' ')}"` : ''}>${v !== '' ? escAdmin(v) : ''}</td>`;
+            }
+            h += '</tr>';
+        }
+        return h + '</table>';
+    };
+
+    for (let si = 0; si < Math.max(setHist.length, 3); si++) {
+        const log = Array.isArray(pointLog[si]) ? pointLog[si] : [];
+        if (log.length === 0) continue;
+        const allCols = [];
+        const f0 = log[0];
+        const initSrv = f0.srv || f0.scorer || 1;
+        const initRcv = 3 - initSrv;
+        const pos0 = f0.srvPos ? 1 : 0;
+        const getR = (side, pos) => isDoubles ? ((side === 1 ? 0 : 2) + (pos ? 1 : 0)) : (side === 1 ? 0 : 1);
+        const cSR = new Array(numRows).fill(''); cSR[getR(initSrv, pos0)] = 'S'; cSR[getR(initRcv, pos0)] = 'R'; allCols.push(cSR);
+        const c0 = new Array(numRows).fill(''); c0[getR(initSrv, pos0)] = '0'; c0[getR(initRcv, pos0)] = '0'; allCols.push(c0);
+        let intIdx = -1, lastSrv = initSrv, lastPos = [0, 0];
+        log.forEach(en => {
+            const scorer = en.scorer === 2 ? 2 : 1;
+            const scPt = scorer === 1 ? en.p1 : en.p2;
+            const srvNow = en.srv || scorer;
+            let ri;
+            if (isDoubles) {
+                if (en.srvPos !== undefined) lastPos[srvNow - 1] = en.srvPos ? 1 : 0;
+                else if (scorer === lastSrv) lastPos[scorer - 1] = 1 - lastPos[scorer - 1];
+                ri = getR(scorer, lastPos[scorer - 1]);
+            } else ri = getR(scorer, 0);
+            lastSrv = srvNow;
+            const col = new Array(numRows).fill(''); col[ri] = scPt;
+            if (intIdx === -1 && scPt === intPt) intIdx = allCols.length;
+            allCols.push(col);
+        });
+        const total = Math.max(1, Math.ceil(allCols.length / COLS));
+        const endIdx = allCols.length - 1;
+        for (let st = 0; st < total; st++) {
+            const start = st * COLS;
+            const mat = Array.from({ length: numRows }, () => new Array(COLS).fill(''));
+            allCols.slice(start, start + COLS).forEach((col, ci) => { for (let r = 0; r < numRows; r++) mat[r][ci] = col[r]; });
+            stripsHtml += drawStrip(mat, (endIdx >= start && endIdx < start + COLS) ? endIdx - start : -1, (intIdx >= start && intIdx < start + COLS) ? intIdx - start : -1);
+            rendered++;
+        }
+    }
+    while (rendered < 5) {
+        stripsHtml += drawStrip(Array.from({ length: numRows }, () => []), -1, -1);
+        rendered++;
+    }
+
+    const scoreRows = [setHist[0] || ':', setHist[1] || ':', setHist[2] || ':'];
+    const p1Win = s1 > s2, p2Win = s2 > s1;
+    const css = `<style>
+        .ss-sheet{background:#fff;color:#000;padding:18px 22px;max-width:1060px;margin:0 auto;font-family:"SimSun","Microsoft YaHei",Arial,sans-serif;border:1px solid #d1d5db;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+        .ss-doc-title{text-align:center;font-size:17px;font-weight:bold;letter-spacing:2px;margin-bottom:10px;}
+        .ss-top-grid{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:10px;font-size:12px;}
+        .ss-meta-left{width:205px;line-height:1.95;}.ss-meta-right{width:255px;line-height:1.85;}
+        .ss-field{display:flex;align-items:baseline;white-space:nowrap;}
+        .ss-field-val{flex:1;border-bottom:1px solid #222;padding:0 4px;min-height:17px;color:#1d4ed8;font-weight:600;}
+        .ss-match-box{flex:1;display:flex;justify-content:center;gap:12px;padding-top:4px;}
+        .ss-side-table{border-collapse:collapse;font-size:12px;min-width:118px;}
+        .ss-side-table td{border:1px solid #333;padding:3px 8px;height:24px;text-align:center;white-space:nowrap;}
+        .ss-side-table.ss-side-b-box td,.ss-side-b-bg td{background:#d4d8df !important;}
+        .ss-side-table.winner-oval{outline:2px solid #2563eb;outline-offset:2px;border-radius:999px;}
+        .ss-score-mid td{border:1px solid #333;width:64px;height:24px;text-align:center;font-size:12px;color:#1d4ed8;font-weight:bold;}
+        .ss-strip{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:8px;border:1.5px solid #222;font-size:10.5px;}
+        .ss-strip td{border:1px solid #666;height:19px;text-align:center;padding:0;color:#1d4ed8;font-weight:600;}
+        .ss-strip .ss-row-label{width:68px;border-right:1.5px solid #222;color:#111;font-weight:bold;background:#f9fafb;}
+        .ss-strip tr.ss-side-split td{border-top:1.5px solid #222;}
+        .ss-strip td.ss-int-col{border-right:2px solid #dc2626 !important;}
+        .ss-strip td.ss-end-top{border-top:2px solid #2563eb !important;border-left:2px solid #2563eb !important;border-right:2px solid #2563eb !important;}
+        .ss-strip td.ss-end-mid{border-left:2px solid #2563eb !important;border-right:2px solid #2563eb !important;}
+        .ss-strip td.ss-end-bot{border-bottom:2px solid #2563eb !important;border-left:2px solid #2563eb !important;border-right:2px solid #2563eb !important;}
+        .ss-sign-row{display:flex;justify-content:center;gap:64px;margin-top:18px;font-size:13px;}
+        .ss-sign-item{display:inline-flex;align-items:baseline;min-width:190px;}
+        .ss-sign-line{flex:1;border-bottom:1px solid #222;height:16px;margin-left:6px;}
+        @media print{@page{size:A4 landscape;margin:10mm;}.ss-sheet{border:none;padding:0;max-width:none;}}
+    </style>`;
+
+    const leftBox = isDoubles
+        ? `<table class="ss-side-table${p1Win?' winner-oval':''}"><tr><td>${escAdmin(labels[0])}</td></tr><tr><td>${escAdmin(labels[1])}</td></tr><tr><td>${escAdmin(d.unit1||u1||'国名/队名')}</td></tr></table>`
+        : `<table class="ss-side-table${p1Win?' winner-oval':''}"><tr><td>${escAdmin(labels[0])}</td></tr><tr><td>${escAdmin(d.unit1||u1||'国名/队名')}</td></tr></table>`;
+    const rightBox = isDoubles
+        ? `<table class="ss-side-table ss-side-b-box${p2Win?' winner-oval':''}"><tr><td>${escAdmin(labels[2])}</td></tr><tr><td>${escAdmin(labels[3])}</td></tr><tr><td>${escAdmin(d.unit2||u2||'国名/队名')}</td></tr></table>`
+        : `<table class="ss-side-table ss-side-b-box${p2Win?' winner-oval':''}"><tr><td>${escAdmin(labels[1])}</td></tr><tr><td>${escAdmin(d.unit2||u2||'国名/队名')}</td></tr></table>`;
+
+    return `${css}<div class="ss-sheet">
+        <div class="ss-doc-title">${isDoubles ? '表 1-1（双打）' : '表 1-2（单打）'}</div>
+        <div class="ss-top-grid">
+            <div class="ss-meta-left">
+                <div class="ss-field">项 目：<span class="ss-field-val">${escAdmin(d.eventType || res.title || '')}</span></div>
+                <div class="ss-field">比赛号：<span class="ss-field-val">${escAdmin(String(res.matchId || '').slice(-6))}</span></div>
+                <div class="ss-field">日 期：<span class="ss-field-val">${escAdmin(String(d.startTime || '').split(' ')[0])}</span></div>
+            </div>
+            <div class="ss-match-box">
+                <div style="text-align:center;">${leftBox}<div style="font-weight:bold;margin-top:4px;">左</div></div>
+                <div style="text-align:center;"><div style="font-size:11px;margin-bottom:2px;">比分</div><table style="border-collapse:collapse;"><tr><td>${escAdmin(scoreRows[0])}</td></tr><tr><td>${escAdmin(scoreRows[1])}</td></tr><tr><td>${escAdmin(scoreRows[2])}</td></tr></table></div>
+                <div style="text-align:center;">${rightBox}<div style="font-weight:bold;margin-top:4px;">右</div></div>
+            </div>
+            <div class="ss-meta-right">
+                <div class="ss-field">场地号：<span class="ss-field-val">${escAdmin(d.courtLabel || '')}</span></div>
+                <div class="ss-field">裁判员：<span class="ss-field-val"></span></div>
+                <div class="ss-field">开始/结束：<span class="ss-field-val">${escAdmin((d.startTime||'').split(' ')[1]||'')} ${d.finishTime?'/ '+((d.finishTime||'').split(' ')[1]||''):''}</span></div>
+                <div class="ss-field">用球数：<span class="ss-field-val"></span></div>
+            </div>
+        </div>
+        ${stripsHtml}
+        <div class="ss-sign-row">
+            <div class="ss-sign-item">裁判员<span class="ss-sign-line"></span></div>
+            <div class="ss-sign-item">裁判长<span class="ss-sign-line"></span></div>
+        </div>
+    </div>`;
+}
+
+function openAdminScoresheet(matchId) {
+    if (!socket || !socket.connected) {
+        alert('未连接服务端，无法读取计分表！');
+        return;
+    }
+    socket.emit('get_scoresheet', { matchId, subIdx: -1 });
+}
+
+if (typeof socket !== 'undefined' && socket) {
+    socket.on('scoresheet_data', (res) => {
+        if (!res || !res.success) {
+            alert((res && res.message) || '服务端暂未保存该场比赛计分表');
+            return;
+        }
+        adminCurrentSsHtml = res.scoresheetHtml || buildAdminFallbackSheet(res);
+        adminCurrentSsName = `计分表_${(res.title || res.matchId || '比赛').replace(/[\\/:*?"<>|]/g, '')}.html`;
+        document.getElementById('admin-scoresheet-body').innerHTML = adminCurrentSsHtml;
+        document.getElementById('admin-scoresheet-modal').style.display = 'flex';
+    });
+}
+
+function closeAdminScoresheet() {
+    document.getElementById('admin-scoresheet-modal').style.display = 'none';
+}
+function printAdminScoresheet() {
+    const win = window.open('', '_blank', 'width=1100,height=780');
+    if (!win) { alert('浏览器拦截了弹窗，请允许弹窗或使用下载功能'); return; }
+    win.document.write(`<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>${escAdmin(adminCurrentSsName)}</title></head><body style="margin:0;padding:10px;background:#fff;">${adminCurrentSsHtml}</body></html>`);
+    win.document.close();
+    win.focus();
+    setTimeout(() => win.print(), 300);
+}
+function downloadAdminScoresheet() {
+    const fullDoc = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>${escAdmin(adminCurrentSsName.replace(/\.html$/i,''))}</title></head><body style="margin:0;padding:12px;background:#fff;">${adminCurrentSsHtml}</body></html>`;
+    const blob = new Blob([fullDoc], { type: 'text/html;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = adminCurrentSsName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
 </script>
 </body>

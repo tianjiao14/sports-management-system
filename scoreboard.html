@@ -2,89 +2,148 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>赛事实时看板</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>赛事实时看板与成绩查询</title>
     <script src="/socket.io/socket.io.js"></script>
     <style>
         :root {
-            --bg-navy: #000b5e;
-            --bg-finished: #001a00;
-            --border-blue: #1a3ab2;
-            --text-yellow: #ffff00;
+            --bg-dark: #020617;
+            --bg-navy: #0f172a;
+            --bg-playing: #172554;
+            --bg-finished: #052e16;
+            --border-blue: #1e3a8a;
+            --text-yellow: #fde047;
             --text-white: #ffffff;
         }
-
+        * { box-sizing: border-box; }
         body {
             height: 100vh;
             margin: 0;
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            background-color: #000221;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-dark);
+            color: #fff;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
         }
-
         .global-header {
             flex: 0 0 auto;
-            padding: 10px 0;
-            text-align: center;
-            background: linear-gradient(180deg, rgba(0,11,94,1) 0%, rgba(0,2,33,1) 100%);
-            border-bottom: 2px solid var(--border-blue);
+            padding: 10px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: linear-gradient(180deg, #0f172a 0%, #020617 100%);
+            border-bottom: 1px solid #1e293b;
+            flex-wrap: wrap;
         }
-        .global-title { font-size: 26px; letter-spacing: 4px; margin: 0; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.8); }
+        .global-title {
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            margin: 0;
+            color: #fff;
+        }
+        .toolbar-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .search-box {
+            padding: 7px 12px;
+            border-radius: 999px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: #fff;
+            font-size: 13px;
+            width: 210px;
+            outline: none;
+        }
+        .search-box:focus { border-color: #10b981; }
+        .filter-pill {
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: #94a3b8;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .filter-pill.active {
+            background: #10b981;
+            border-color: #10b981;
+            color: #fff;
+        }
 
-        /* 统一大网格：4列 × 3排 */
+        /* 大屏 4×3 零闪烁卡片池 */
         .scoreboard-grid {
-            flex: 1; 
+            flex: 1;
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            grid-template-rows: repeat(3, 1fr); 
+            grid-template-rows: repeat(3, 1fr);
             gap: 10px;
             padding: 10px;
-            overflow: hidden; 
-        }
-
-        .match-card {
-            background-color: var(--bg-navy);
-            border: 1px solid var(--border-blue);
-            display: flex; 
-            flex-direction: column;
-            position: relative;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
-            border-radius: 6px;
             overflow: hidden;
         }
-
-        .match-card.finished { background-color: var(--bg-finished); border-color: #27ae60; }
+        .match-card {
+            background-color: var(--bg-navy);
+            border: 1px solid #1e293b;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+            border-radius: 10px;
+            overflow: hidden;
+            transition: border-color 0.25s, background-color 0.25s;
+        }
+        .match-card.playing { background-color: var(--bg-playing); border-color: #3b82f6; }
+        .match-card.finished { background-color: var(--bg-finished); border-color: #10b981; }
+        .match-card.empty { opacity: 0.14; border-style: dashed; background: transparent; }
 
         .card-row-top {
-            display: flex; justify-content: space-between; align-items: center;
-            font-size: 13px; padding: 6px 10px;
-            background: rgba(0,0,0,0.4);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            padding: 6px 10px;
+            background: rgba(0, 0, 0, 0.35);
         }
+        .court-label { font-size: 16px; font-weight: 900; color: #fff; }
+        .match-type-title { font-size: 13px; font-weight: 700; padding: 5px 12px 2px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        .match-type-title {
-            font-size: 14px; font-weight: bold; padding: 4px 12px 2px 12px; color: #ccc;
-        }
-
-        /* 个人赛 */
         .card-row-players {
-            display: flex; justify-content: space-between; padding: 6px 12px;
-            align-items: flex-start;
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 12px;
+            gap: 8px;
         }
-        .player-info { display: flex; flex-direction: column; flex: 1; }
+        .player-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
         .p-left { align-items: flex-start; text-align: left; }
         .p-right { align-items: flex-end; text-align: right; }
-
-        .name-txt { font-size: 26px; font-weight: 900; color: #fff; margin-bottom: 2px; line-height: 1.2; }
-        .unit-txt { font-size: 14px; color: rgba(255,255,255,0.7); font-weight: normal; }
+        .name-txt { font-size: 22px; font-weight: 900; color: #fff; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+        .unit-txt { font-size: 12px; color: rgba(255,255,255,0.68); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
         .card-row-points { display: flex; justify-content: center; align-items: center; flex: 1; }
         .point-display {
-            font-size: 65px; font-family: "Arial Black", sans-serif; color: var(--text-yellow);
-            display: flex; align-items: center; gap: 20px; line-height: 1;
+            font-size: 58px;
+            font-family: "Arial Black", Impact, sans-serif;
+            color: var(--text-yellow);
+            line-height: 1;
+            letter-spacing: 2px;
         }
-        .finished .point-display { font-size: 75px; color: #fff; }
-        .set-history-row { text-align: center; font-size: 16px; color: var(--text-yellow); padding-bottom: 8px; letter-spacing: 2px; font-weight: bold; }
+        .finished .point-display { font-size: 64px; color: #fff; }
+        .set-history-row {
+            text-align: center;
+            font-size: 14px;
+            color: var(--text-yellow);
+            padding: 0 8px 8px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
 
         /* 团体赛 */
         .team-header-row {
@@ -92,169 +151,82 @@
             justify-content: space-between;
             align-items: center;
             padding: 6px 12px;
-            background: rgba(0, 0, 0, 0.25);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(0, 0, 0, 0.28);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
         }
-        .team-title-name {
-            font-size: 22px;
-            font-weight: 900;
-            color: #ffffff;
-            max-width: 38%;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        .team-title-name.t-left { text-align: left; }
-        .team-title-name.t-right { text-align: right; }
-        
-        .team-big-score {
-            font-size: 36px;
-            font-family: "Arial Black", sans-serif;
-            color: var(--text-yellow);
-            font-weight: bold;
-            text-shadow: 0 0 8px rgba(255, 235, 59, 0.6);
-        }
-        .finished .team-big-score { color: #27ae60; text-shadow: 0 0 8px rgba(39,174,96,0.6); }
+        .team-title-name { font-size: 18px; font-weight: 900; max-width: 38%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .team-big-score { font-size: 32px; font-family: "Arial Black", sans-serif; color: var(--text-yellow); }
+        .finished .team-big-score { color: #34d399; }
 
         .team-sub-matches-box {
             flex: 1;
             display: flex;
             flex-direction: column;
             gap: 4px;
-            padding: 4px 8px;
+            padding: 5px 8px;
             overflow-y: auto;
-            -ms-overflow-style: none;  
             scrollbar-width: none;
         }
-         .team-sub-matches-box::-webkit-scrollbar {
-                display: none;            
-        }
+        .team-sub-matches-box::-webkit-scrollbar { display: none; }
         .sub-match-line {
             display: grid;
-            grid-template-columns: 60px 1fr 85px 1fr;
+            grid-template-columns: 54px 1fr 76px 1fr;
             align-items: center;
-            font-size: 13px;
-            background: rgba(255, 255, 255, 0.04);
-            padding: 4px 8px;
-            border-radius: 4px;
-            color: #fff;
+            font-size: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 4px 6px;
+            border-radius: 5px;
         }
-        .sub-match-line.playing {
-            background: rgba(255, 82, 82, 0.18);
-            border-left: 3px solid #ff5252;
-            animation: sub-playing-blink 1.5s infinite ease-in-out;
-        }
-        @keyframes sub-playing-blink {
-            0% { background: rgba(255, 82, 82, 0.15); }
-            50% { background: rgba(255, 82, 82, 0.32); }
-            100% { background: rgba(255, 82, 82, 0.15); }
-        }
-        .sub-match-line.finished { background: rgba(39, 174, 96, 0.06); }
-
-        .sub-item-name { color: #ffeb3b; font-weight: bold; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
-        
-        .sub-player-container {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            overflow: hidden;
-        }
+        .sub-match-line.playing { background: rgba(239, 68, 68, 0.22); border-left: 3px solid #ef4444; }
+        .sub-match-line.finished { background: rgba(16, 185, 129, 0.1); }
+        .sub-item-name { color: #fde047; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sub-player-container { display: flex; align-items: center; gap: 5px; overflow: hidden; }
         .sub-player-container.p-left { justify-content: flex-end; text-align: right; }
         .sub-player-container.p-right { justify-content: flex-start; text-align: left; }
+        .sub-player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sub-player-set-score { background: var(--text-yellow); color: #000; font-weight: 800; padding: 1px 5px; border-radius: 3px; font-size: 11px; flex-shrink: 0; }
+        .sub-match-line.finished .sub-player-set-score { background: rgba(255,255,255,0.2); color: #cbd5e1; }
+        .sub-item-score { text-align: center; font-weight: 800; color: var(--text-yellow); background: rgba(0,0,0,0.35); padding: 2px 4px; border-radius: 4px; }
 
-        .sub-player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: #fff; }
-        
-        .sub-player-set-score {
-            background: var(--text-yellow);
-            color: #000;
-            font-weight: bold;
-            padding: 1px 6px;
-            border-radius: 3px;
-            font-size: 12px;
-            font-family: "Arial", sans-serif;
-            line-height: 1.2;
-            flex-shrink: 0;
+        .status-tag { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+        .waiting-tag { background: #2563eb; color: #fff; }
+        .playing-tag { background: #ef4444; color: #fff; }
+        .finished-tag { background: #10b981; color: #fff; }
+
+        /* 手机查成绩响应式模式 */
+        body.mobile-query-mode { height: auto; min-height: 100vh; overflow-y: auto; }
+        body.mobile-query-mode .scoreboard-grid {
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            grid-template-rows: auto;
+            overflow: visible;
         }
-        .sub-match-line.finished .sub-player-set-score {
-            background: rgba(255, 255, 255, 0.2);
-            color: #ccc;
+        body.mobile-query-mode .match-card { min-height: 210px; }
+
+        @media (max-width: 768px) {
+            body { height: auto; min-height: 100vh; overflow-y: auto; }
+            .global-title { font-size: 17px; letter-spacing: 0.5px; }
+            .search-box { width: 100%; }
+            .toolbar-right { width: 100%; }
+            .scoreboard-grid {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto;
+                overflow: visible;
+            }
+            .match-card { min-height: 210px; }
         }
-        
-        .sub-item-score {
-            text-align: center;
-            font-family: "Arial", sans-serif;
-            font-weight: bold;
-            color: var(--text-yellow);
-            font-size: 13px;
-            background: rgba(0, 0, 0, 0.4);
-            padding: 2px 4px;
-            border-radius: 3px;
-            letter-spacing: 0.5px;
-        }
-        .sub-match-line.finished .sub-item-score { color: #b0b0b0; background: rgba(0,0,0,0.2); }
-
-        .empty { opacity: 0.12; border-style: dashed; background: transparent; }
-        .status-tag { padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; }
-        .waiting-tag { background: #2196f3; color: white; }
-        .playing-tag { background: #ff5252; color: white; animation: status-blink 1s infinite; }
-        .finished-tag { background: #27ae60; color: white; }
-
-        @keyframes status-blink { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
-
-        .court-label {
-            position: absolute; left: 50%; transform: translateX(-50%);
-            font-size: 18px; font-weight: 900; color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,0.5);
-        }
-/* 2. 移动端/手机视图全新响应式兼容 */
-@media (max-width: 768px) {
-    body {
-        overflow-y: auto;       /* 手机端允许上下滑动查看全场比赛 */
-        height: auto;
-    }
-    
-    .scoreboard-grid {
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); /* 屏幕变小时自动调整列数，变为1列或2列 */
-        grid-template-rows: auto;
-        overflow-y: auto;
-        padding: 6px;
-        gap: 8px;
-    }
-
-    .match-card {
-        height: auto;
-        min-height: 240px;      /* 保证卡片有足够的基本高度撑开 */
-    }
-
-    .global-title {
-        font-size: 18px !important; /* 缩小手机端顶部大标题 */
-        letter-spacing: 1px;
-    }
-
-    /* 团体赛手机端字体与间距微调 */
-    .team-title-name {
-        font-size: 18px !important; /* 缩小学校/单位名字体，防止手机端名字过长被切断 */
-    }
-    
-    .team-big-score {
-        font-size: 28px !important; /* 适度缩小大比分 */
-    }
-
-    .sub-match-line {
-        font-size: 11px !important; /* 适度缩小单项对阵小字 */
-        grid-template-columns: 55px 1fr 75px 1fr !important; /* 手机端缩窄中间小场比分条的宽度 */
-        padding: 3px 6px !important;
-    }
-    
-    .sub-player-name {
-        font-size: 12px !important;
-    }
-}
     </style>
 </head>
 <body>
 
 <div class="global-header">
-    <h1 class="global-title">赛事实时看板</h1>
+    <h1 class="global-title" id="board-title">赛事实时看板</h1>
+    <div class="toolbar-right">
+        <input type="text" id="query-input" class="search-box" placeholder="🔍 搜学校 / 姓名 / 场地号...">
+        <button class="filter-pill active" data-filter="all" onclick="setFilter('all')">全部</button>
+        <button class="filter-pill" data-filter="playing" onclick="setFilter('playing')">进行中</button>
+        <button class="filter-pill" data-filter="finished" onclick="setFilter('finished')">已完赛</button>
+        <button class="filter-pill" data-filter="waiting" onclick="setFilter('waiting')">待赛</button>
+    </div>
 </div>
 
 <div class="scoreboard-grid" id="grid"></div>
@@ -262,75 +234,96 @@
 <script>
     const socket = io();
     const grid = document.getElementById('grid');
-
-    // --- 新增：提取比赛代码并强制入房 ---
     const urlParams = new URLSearchParams(window.location.search);
     const tournamentCode = urlParams.get('code');
 
     if (!tournamentCode) {
-        document.body.innerHTML = '<div style="display:flex; justify-content:center; align-items:center; height:100vh; background:#000; color:#ff5252; text-align:center; padding:20px;"><h2>🚫 错误：URL 缺少比赛代码<br><br>请在网址末尾加上 ?code=你的代码<br><br>例如: ' + window.location.href + '?code=2026A</h2></div>';
+        document.body.innerHTML = '<div style="display:flex; justify-content:center; align-items:center; height:100vh; background:#020617; color:#ef4444; text-align:center; padding:20px;"><h2>🚫 错误：URL 缺少比赛代码<br><br>请在网址末尾加上 ?code=你的代码</h2></div>';
         throw new Error("Missing tournament code");
     }
 
-    // 内存池数据流
+    let rawDisplayList = [];
     let finishedMatches = [];
     let playingMatches = [];
     let waitingMatches = [];
+    let finishedPage = 0, playingPage = 0, waitingPage = 0;
+    let masterTimer = null, tickCount = 0;
+    let currentFilter = 'all';
+    let searchQuery = '';
 
-    // 各项独立滚动游标
-    let finishedPage = 0;
-    let playingPage = 0;
-    let waitingPage = 0;
-    
-    let masterTimer = null;
-    let tickCount = 0; // 秒级主时钟心跳
+    // 预建 12 张 DOM 卡片池用于大屏模式，避免每次更新暴力清空闪屏
+    const slotSignatures = new Array(12).fill('');
+    let cardPool = [];
 
-    socket.on('connect', () => { 
+    function ensureCardPool() {
+        if (cardPool.length === 12 && grid.children.length === 12) return;
+        grid.innerHTML = '';
+        cardPool = [];
+        for (let i = 0; i < 12; i++) {
+            const div = document.createElement('div');
+            div.className = 'match-card empty';
+            grid.appendChild(div);
+            cardPool.push(div);
+            slotSignatures[i] = '';
+        }
+    }
+
+    document.getElementById('query-input').addEventListener('input', (e) => {
+        searchQuery = e.target.value.trim().toLowerCase();
+        renderDisplay();
+    });
+
+    function setFilter(f) {
+        currentFilter = f;
+        document.querySelectorAll('.filter-pill').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.filter === f);
+        });
+        renderDisplay();
+    }
+
+    socket.on('connect', () => {
         socket.emit('join_tournament', tournamentCode);
-        socket.emit('request_all_scores'); 
+        socket.emit('request_all_scores');
+    });
+
+    socket.on('update_tournament_name', (name) => {
+        const el = document.getElementById('board-title');
+        if (el && name) el.innerText = name + " · 实时看板";
     });
 
     socket.on('scoreboard_data', (displayList) => {
-        // 1. 精准三向分类
-        finishedMatches = displayList.filter(m => m.status === 'finished');
-        playingMatches = displayList.filter(m => m.status === 'playing');
-        waitingMatches = displayList.filter(m => m.status === 'waiting');
+        rawDisplayList = Array.isArray(displayList) ? displayList : [];
+        finishedMatches = rawDisplayList.filter(m => m.status === 'finished');
+        playingMatches = rawDisplayList.filter(m => m.status === 'playing');
+        waitingMatches = rawDisplayList.filter(m => m.status === 'waiting');
 
-        // 2. 规避切页溢出崩溃
         if (finishedPage * 4 >= finishedMatches.length) finishedPage = 0;
-        
-        let limit = finishedMatches.length > 0 ? 8 : 12;
+        const limit = finishedMatches.length > 0 ? 8 : 12;
         if (playingPage * limit >= playingMatches.length) playingPage = 0;
-
-        let remain = limit - playingMatches.length;
+        const remain = limit - playingMatches.length;
         if (remain > 0 && waitingPage * remain >= waitingMatches.length) waitingPage = 0;
 
-        // 3. 立即重绘
         renderDisplay();
 
-        // 4. 织入双模复合主时钟驱动器 (秒级心跳探针)
         if (!masterTimer) {
             masterTimer = setInterval(() => {
+                if (searchQuery || currentFilter !== 'all' || window.innerWidth <= 768) return;
                 tickCount++;
                 let needRender = false;
-
-                // ⏰ 驱动 A：标准速（5秒一跳）控制 [已完赛栏] 与 [待赛补充栏]
                 if (tickCount % 5 === 0) {
                     if (finishedMatches.length > 4) {
                         finishedPage = (finishedPage + 1) % Math.ceil(finishedMatches.length / 4);
                         needRender = true;
                     }
-                    let currentLimit = finishedMatches.length > 0 ? 8 : 12;
-                    let currentRemain = currentLimit - playingMatches.length;
+                    const currentLimit = finishedMatches.length > 0 ? 8 : 12;
+                    const currentRemain = currentLimit - playingMatches.length;
                     if (currentRemain > 0 && waitingMatches.length > currentRemain) {
                         waitingPage = (waitingPage + 1) % Math.ceil(waitingMatches.length / currentRemain);
                         needRender = true;
                     }
                 }
-
-                // ⏰ 驱动 B：慢速（10秒一跳）控制 [超载在赛栏滚动] 
                 if (tickCount % 10 === 0) {
-                    let currentLimit = finishedMatches.length > 0 ? 8 : 12;
+                    const currentLimit = finishedMatches.length > 0 ? 8 : 12;
                     if (playingMatches.length > currentLimit) {
                         playingPage = (playingPage + 1) % Math.ceil(playingMatches.length / currentLimit);
                         needRender = true;
@@ -338,257 +331,180 @@
                         playingPage = 0;
                     }
                 }
-
                 if (needRender) renderDisplay();
             }, 1000);
         }
     });
 
-    // 🌟 全自动动态卡片排产算法
+    function esc(s) {
+        return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function cleanTeamName(str) {
+        if (!str) return "待定";
+        return str.split(/[\(（]/)[0].trim() || "待定";
+    }
+    function parsePlayer(str) {
+        if (!str) return { name: "待定", unit: "" };
+        const cleanStr = str.replace(/[\r\n]+/g, ' ').trim();
+        const parts = cleanStr.match(/^(.*?)[\(（]([^()（）]+)[\)）](.*)$/);
+        if (parts) {
+            return { name: (parts[1].trim() + (parts[3].trim() ? ' ' + parts[3].trim() : '')), unit: parts[2].trim() };
+        }
+        return { name: cleanStr, unit: "" };
+    }
+
+    function buildCardInnerHtml(m) {
+        const isFinished = m.status === 'finished';
+        const isPlaying = m.status === 'playing';
+        const statusText = isPlaying ? "正在进行" : (isFinished ? "已完赛" : "待进行");
+        const statusClass = isPlaying ? "playing-tag" : (isFinished ? "finished-tag" : "waiting-tag");
+
+        const isSwapped = !!m.isSwapped;
+        const pLeftData = isSwapped ? parsePlayer(m.p2) : parsePlayer(m.p1);
+        const pRightData = isSwapped ? parsePlayer(m.p1) : parsePlayer(m.p2);
+        const leftScore = isSwapped ? m.p2Score : m.p1Score;
+        const rightScore = isSwapped ? m.p1Score : m.p2Score;
+        const leftSets = isSwapped ? m.p2Sets : m.p1Sets;
+        const rightSets = isSwapped ? m.p1Sets : m.p2Sets;
+        let historyStr = m.setHistory || "";
+        if (isSwapped && historyStr) historyStr = historyStr.replace(/(\d+)\s*:\s*(\d+)/g, '$2:$1');
+
+        let html = `
+            <div class="card-row-top">
+                <span style="color:#fde047; font-weight:700;">🕒 ${esc(m.startTime || '--:--')}</span>
+                <span class="court-label">${esc(m.court)} 号场</span>
+                <span class="status-tag ${statusClass}">${statusText}</span>
+            </div>
+            <div class="match-type-title">${esc(m.matchType || "羽毛球比赛")}</div>
+        `;
+
+        const isTeam = m.isTeamMatch === true || (m.sportType && String(m.sportType).includes('team')) || (m.matchType && String(m.matchType).includes('团体'));
+        if (isTeam) {
+            const leftTeamClean = cleanTeamName(isSwapped ? m.p2 : m.p1);
+            const rightTeamClean = cleanTeamName(isSwapped ? m.p1 : m.p2);
+            const lBig = (!isFinished && leftScore > 5) ? 0 : leftScore;
+            const rBig = (!isFinished && rightScore > 5) ? 0 : rightScore;
+            html += `
+                <div class="team-header-row">
+                    <div class="team-title-name">${esc(leftTeamClean)}</div>
+                    <div class="team-big-score">${lBig} : ${rBig}</div>
+                    <div class="team-title-name" style="text-align:right;">${esc(rightTeamClean)}</div>
+                </div>
+                <div class="team-sub-matches-box">
+            `;
+            const subs = (m.subMatches && m.subMatches.length > 0) ? m.subMatches : [];
+            if (subs.length > 0) {
+                subs.forEach(sub => {
+                    const active = sub.status === 'playing' || sub.status === 'finished';
+                    const scoreStr = active && sub.score ? sub.score.split(':').join(' : ') : '0 : 0';
+                    html += `
+                        <div class="sub-match-line ${sub.status || ''}">
+                            <span class="sub-item-name">${esc(sub.name || '单打')}</span>
+                            <div class="sub-player-container p-left" style="opacity:${active ? 1 : 0.4};">
+                                <span class="sub-player-name">${esc(sub.p1 || '待定')}</span>
+                                <span class="sub-player-set-score">${active ? (sub.p1Sets || 0) : 0}</span>
+                            </div>
+                            <span class="sub-item-score" style="visibility:${active ? 'visible' : 'hidden'};">${esc(scoreStr)}</span>
+                            <div class="sub-player-container p-right" style="opacity:${active ? 1 : 0.4};">
+                                <span class="sub-player-set-score">${active ? (sub.p2Sets || 0) : 0}</span>
+                                <span class="sub-player-name">${esc(sub.p2 || '待定')}</span>
+                            </div>
+                        </div>`;
+                });
+            } else {
+                html += `<div style="text-align:center; color:#94a3b8; font-size:12px; padding:18px 0;">等待裁判揭晓出场名单</div>`;
+            }
+            html += `</div>`;
+        } else {
+            const mainScore = isFinished ? `${leftSets}:${rightSets}` : `${leftScore}:${rightScore}`;
+            const subScore = isFinished ? (historyStr || '已完赛') : `当前局分 ${leftSets}:${rightSets}`;
+            html += `
+                <div class="card-row-players">
+                    <div class="player-info p-left">
+                        <span class="name-txt">${esc(pLeftData.name)}</span>
+                        <span class="unit-txt">${esc(pLeftData.unit)}</span>
+                    </div>
+                    <div class="player-info p-right">
+                        <span class="name-txt">${esc(pRightData.name)}</span>
+                        <span class="unit-txt">${esc(pRightData.unit)}</span>
+                    </div>
+                </div>
+                <div class="card-row-points"><div class="point-display">${esc(mainScore)}</div></div>
+                <div class="set-history-row">${esc(subScore)}</div>
+            `;
+        }
+        return html;
+    }
+
     function renderDisplay() {
-        grid.innerHTML = '';
-        let slots = new Array(12).fill(null); // 建立12网格虚拟映射池
+        const isQueryMode = !!(searchQuery || currentFilter !== 'all' || window.innerWidth <= 768);
+        document.body.classList.toggle('mobile-query-mode', isQueryMode);
 
-        // 【情景 A】：现场有已完赛的比赛 -> 第一排强锁完赛项
+        // 查询/手机模式：直接展示筛选后的全量卡片
+        if (isQueryMode) {
+            cardPool = [];
+            const filtered = rawDisplayList.filter(m => {
+                if (currentFilter !== 'all' && m.status !== currentFilter) return false;
+                if (!searchQuery) return true;
+                const hay = `${m.p1} ${m.p2} ${m.matchType} ${m.court}号场 ${m.startTime}`.toLowerCase();
+                return hay.includes(searchQuery);
+            });
+            grid.innerHTML = '';
+            if (filtered.length === 0) {
+                grid.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:#94a3b8; padding:48px 16px;">未找到匹配的比赛场次</div>';
+                return;
+            }
+            filtered.forEach(m => {
+                const div = document.createElement('div');
+                div.className = `match-card ${m.status}`;
+                div.innerHTML = buildCardInnerHtml(m);
+                grid.appendChild(div);
+            });
+            return;
+        }
+
+        // 大屏 12 格模式：零闪烁 DOM 池化增量更新
+        ensureCardPool();
+        const slots = new Array(12).fill(null);
         if (finishedMatches.length > 0) {
-            let visibleFinished = finishedMatches.slice(finishedPage * 4, (finishedPage + 1) * 4);
-            for (let i = 0; i < visibleFinished.length; i++) {
-                slots[i] = visibleFinished[i];
-            }
-
-            // 下方后两排（剩余 8 个格）动态调度
+            finishedMatches.slice(finishedPage * 4, (finishedPage + 1) * 4).forEach((m, i) => { slots[i] = m; });
             if (playingMatches.length > 8) {
-                // [极端大客流] 在赛超载超过8个 -> 全面接管下两排并触发【慢速10秒滚动】
-                let visiblePlaying = playingMatches.slice(playingPage * 8, (playingPage + 1) * 8);
-                for (let i = 0; i < visiblePlaying.length; i++) {
-                    slots[4 + i] = visiblePlaying[i];
-                }
+                playingMatches.slice(playingPage * 8, (playingPage + 1) * 8).forEach((m, i) => { slots[4 + i] = m; });
             } else {
-                // [普通客流] 在赛不多 (<=8) -> 锁定在最前方不滚动！
-                for (let i = 0; i < playingMatches.length; i++) {
-                    slots[4 + i] = playingMatches[i];
-                }
-                // 剩余格子开放给待赛项，并触发【5秒常速翻页滚动】
-                let remainingCount = 8 - playingMatches.length;
-                if (remainingCount > 0 && waitingMatches.length > 0) {
-                    let visibleWaiting = waitingMatches.slice(waitingPage * remainingCount, (waitingPage + 1) * remainingCount);
-                    for (let i = 0; i < visibleWaiting.length; i++) {
-                        slots[4 + playingMatches.length + i] = visibleWaiting[i];
-                    }
-                }
+                playingMatches.forEach((m, i) => { slots[4 + i] = m; });
+                const rem = 8 - playingMatches.length;
+                if (rem > 0) waitingMatches.slice(waitingPage * rem, (waitingPage + 1) * rem).forEach((m, i) => { slots[4 + playingMatches.length + i] = m; });
             }
-        } 
-        // 【情景 B】：现场没有已完赛的比赛（如刚开赛） -> 🌟 释放第一排！全盘扩容给活动场地
-        else {
+        } else {
             if (playingMatches.length > 12) {
-                // [极端大客流] 全场12个格全塞满在赛 -> 触发全盘【慢速10秒滚动】
-                let visiblePlaying = playingMatches.slice(playingPage * 12, (playingPage + 1) * 12);
-                for (let i = 0; i < visiblePlaying.length; i++) {
-                    slots[i] = visiblePlaying[i];
-                }
+                playingMatches.slice(playingPage * 12, (playingPage + 1) * 12).forEach((m, i) => { slots[i] = m; });
             } else {
-                // [普通客流] 在赛不多 (<=12) -> 从第0个格子开始锁死展示，绝不滚动！
-                for (let i = 0; i < playingMatches.length; i++) {
-                    slots[i] = playingMatches[i];
-                }
-                // 剩余全盘开放给待赛项进行【5秒滚动】
-                let remainingCount = 12 - playingMatches.length;
-                if (remainingCount > 0 && waitingMatches.length > 0) {
-                    let visibleWaiting = waitingMatches.slice(waitingPage * remainingCount, (waitingPage + 1) * remainingCount);
-                    for (let i = 0; i < visibleWaiting.length; i++) {
-                        slots[playingMatches.length + i] = visibleWaiting[i];
-                    }
-                }
+                playingMatches.forEach((m, i) => { slots[i] = m; });
+                const rem = 12 - playingMatches.length;
+                if (rem > 0) waitingMatches.slice(waitingPage * rem, (waitingPage + 1) * rem).forEach((m, i) => { slots[playingMatches.length + i] = m; });
             }
         }
 
-        // 虚拟网格实体落纸渲染
-        slots.forEach(m => {
-            if (m) {
-                grid.appendChild(buildMatchCard(m));
-            } else {
-                grid.appendChild(buildEmptyCard());
+        slots.forEach((m, idx) => {
+            const card = cardPool[idx];
+            if (!m) {
+                if (slotSignatures[idx] !== 'EMPTY') {
+                    card.className = 'match-card empty';
+                    card.innerHTML = '';
+                    slotSignatures[idx] = 'EMPTY';
+                }
+                return;
+            }
+            const sig = JSON.stringify([m.id, m.status, m.p1, m.p2, m.p1Score, m.p2Score, m.p1Sets, m.p2Sets, m.setHistory, m.isSwapped, m.subMatches]);
+            if (slotSignatures[idx] !== sig) {
+                card.className = `match-card ${m.status}`;
+                card.innerHTML = buildCardInnerHtml(m);
+                slotSignatures[idx] = sig;
             }
         });
     }
 
-    function cleanTeamName(str) {
-        if (!str) return "待定";
-        let clean = str.split(/[\(（]/)[0].trim();
-        return clean || "待定";
-    }
-
-    function buildMatchCard(m) {
-        const card = document.createElement('div');
-        card.className = `match-card ${m.status}`;
-
-        const isFinished = (m.status === 'finished');
-        const isPlaying = (m.status === 'playing');
-        
-        let statusText = "待进行"; let statusClass = "waiting-tag";
-        if (isPlaying) { statusText = "正在进行"; statusClass = "playing-tag"; }
-        if (isFinished) { statusText = "已完赛"; statusClass = "finished-tag"; }
-
-        const isSwapped = m.isSwapped;
-        const pLeftData = isSwapped ? parsePlayer(m.p2) : parsePlayer(m.p1);
-        const pRightData = isSwapped ? parsePlayer(m.p1) : parsePlayer(m.p2);
-
-        let leftScore = isSwapped ? m.p2Score : m.p1Score;
-        let rightScore = isSwapped ? m.p1Score : m.p2Score;
-        let leftSets = isSwapped ? m.p2Sets : m.p1Sets;
-        let rightSets = isSwapped ? m.p1Sets : m.p2Sets;
-
-        let historyStr = m.setHistory || "";
-        if (isSwapped && historyStr) {
-            historyStr = historyStr.replace(/(\d+)\s*:\s*(\d+)/g, '$2:$1');
-        }
-
-        let htmlContext = `
-            <div class="card-row-top">
-                <span style="color:#ffeb3b; font-weight:bold;">🕒 ${m.startTime}</span>
-                <span class="court-label">${m.court} 号场</span> 
-                <span class="status-tag ${statusClass}">${statusText}</span>
-            </div>
-            <div class="match-type-title">${m.matchType || "羽毛球比赛"}</div>
-        `;
-
-        // 🌟 终极强力防线：兼容英文 "team" 值和中文 "团体" 值，并兜底布尔值
-        const isTeamMatchDetected = m.isTeamMatch === true || 
-                                    m.isTeamMatch === 'true' || 
-                                    m.isTeamEvent === true || 
-                                    (m.sportType && (m.sportType.includes("团体") || m.sportType.includes("team"))) || 
-                                    (m.matchType && m.matchType.includes("团体")) || 
-                                    (m.subMatches && m.subMatches.length > 0);
-
-        if (isTeamMatchDetected) {
-            const leftTeamClean = cleanTeamName(isSwapped ? m.p2 : m.p1);
-            const rightTeamClean = cleanTeamName(isSwapped ? m.p1 : m.p2);
-
-            let displayLeftBigScore = leftScore;
-            let displayRightBigScore = rightScore;
-            if (!isFinished && (leftScore > 5 || rightScore > 5)) {
-                displayLeftBigScore = 0;
-                displayRightBigScore = 0;
-            }
-
-            htmlContext += `
-                <div class="team-header-row">
-                    <div class="team-title-name t-left">${leftTeamClean}</div>
-                    <div class="team-big-score">${displayLeftBigScore} : ${displayRightBigScore}</div>
-                    <div class="team-title-name t-right">${rightTeamClean}</div>
-                </div>
-                <div class="team-sub-matches-box">
-            `;
-            
-           // scoreboard.html 核心修复线：强力屏蔽未赛小项比分
-if (m.subMatches && m.subMatches.length > 0) {
-    m.subMatches.forEach((sub, idx) => {
-        // 🌟【核心控制】：大屏幕端防污染最高防线
-        // 只有当前正在打(playing)或者已经打完(finished)的比赛，才允许读取其真实分数。其余待赛场次一律在画面上物理脱敏、强制清零！
-        const isCurrentPlaying = sub.status === 'playing';
-        const isCurrentFinished = sub.status === 'finished';
-        
-        let displayScore = "0 : 0";
-        let displayP1Sets = "0";
-        let displayP2Sets = "0";
-
-        if (isCurrentPlaying || isCurrentFinished) {
-            displayScore = sub.score ? sub.score.split(':').join(' : ') : "0 : 0";
-            displayP1Sets = sub.p1Sets !== undefined ? sub.p1Sets : "0";
-            displayP2Sets = sub.p2Sets !== undefined ? sub.p2Sets : "0";
-        }
-
-        let lineClass = "sub-match-line";
-        if (isCurrentPlaying) lineClass += " playing";
-        if (isCurrentFinished) lineClass += " finished";
-        
-        htmlContext += `
-            <div class="${lineClass}">
-                <span class="sub-item-name">${sub.name || "单打"}</span>
-                <div class="sub-player-container p-left" style="opacity: ${isCurrentFinished || isCurrentPlaying ? 1 : 0.4};">
-                    <span class="sub-player-name">${sub.p1 || '待定'}</span>
-                    <span class="sub-player-set-score">${displayP1Sets}</span>
-                </div>
-                <span class="sub-item-score" style="visibility: ${isCurrentFinished || isCurrentPlaying ? 'visible' : 'hidden'};">${displayScore}</span>
-                <div class="sub-player-container p-right" style="opacity: ${isCurrentFinished || isCurrentPlaying ? 1 : 0.4};">
-                    <span class="sub-player-set-score">${displayP2Sets}</span>
-                    <span class="sub-player-name">${sub.p2 || '待定'}</span>
-                </div>
-            </div>
-        `;
-    });
-
-            } else {
-                const fallbackOrders = (m.teamOrder && m.teamOrder.length > 0) ? m.teamOrder : ["第一场", "第二场", "第三场"];
-                fallbackOrders.forEach((title, idx) => {
-                    htmlContext += `
-                        <div class="sub-match-line ${idx===0 && isPlaying ? 'playing' : ''}">
-                            <span class="sub-item-name">${title}</span>
-                            <div class="sub-player-container p-left">
-                                <span class="sub-player-name">待定</span>
-                                <span class="sub-player-set-score">0</span>
-                            </div>
-                            <span class="sub-item-score">0:0</span>
-                            <div class="sub-player-container p-right">
-                                <span class="sub-player-set-score">0</span>
-                                <span class="sub-player-name">待定</span>
-                            </div>
-                        </div>
-                    `;
-                });
-            }
-            htmlContext += '</div>';
-
-        } else {
-            const mainScore = isFinished ? `${leftSets}:${rightSets}` : `${leftScore}:${rightScore}`;
-            const subScore = isFinished ? historyStr : `当前局分 ${leftSets}:${rightSets}`;
-            htmlContext += `
-                <div class="card-row-players">
-                    <div class="player-info p-left">
-                        <span class="name-txt">${pLeftData.name}</span>
-                        <span class="unit-txt">${pLeftData.unit}</span>
-                    </div>
-                    <div class="player-info p-right">
-                        <span class="name-txt">${pRightData.name}</span>
-                        <span class="unit-txt">${pRightData.unit}</span>
-                    </div>
-                </div>
-                <div class="card-row-points">
-                    <div class="point-display">${mainScore}</div>
-                </div>
-                <div class="set-history-row">${subScore}</div>
-            `;
-        }
-
-        card.innerHTML = htmlContext;
-        return card;
-    }
-
-    function buildEmptyCard() {
-        const empty = document.createElement('div');
-        empty.className = 'match-card empty';
-        return empty;
-    }
-
-    socket.on('update_tournament_name', (name) => {
-        const titleEl = document.querySelector('.global-title');
-        if (titleEl) titleEl.innerText = name + " - 实时看板";
-    });
-
-    function parsePlayer(str) {
-        if(!str) return { name: "待定", unit: "" };
-        const cleanStr = str.replace(/[\r\n]+/g, ' ').trim();
-        const parts = cleanStr.match(/^(.*?)[\(（]([^()（）]+)[\)）](.*)$/);
-        if (parts) {
-            let name = parts[1].trim();
-            let unit = parts[2].trim();
-            let extra = parts[3].trim();
-            if (extra) name += " " + extra;
-            return { name: name, unit: unit };
-        } else {
-            return { name: cleanStr, unit: "" };
-        }
-    }
+    window.addEventListener('resize', renderDisplay);
 </script>
 </body>
 </html>

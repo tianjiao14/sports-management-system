@@ -6,101 +6,219 @@
     <title>远程报名系统 - 领队端</title>
     <script src="/socket.io/socket.io.js"></script>
     <style>
-        :root { --primary: #27ae60; --bg: #f4f7f6; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); margin: 0; padding: 20px; box-sizing: border-box; }
-        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.06); max-width: 1000px; margin: 0 auto; box-sizing: border-box; }
-        
-        /* 登录卡片布局 */
-        #login-section { max-width: 420px; margin-top: 80px; text-align: center; }
-        #login-title { color: #333; font-size: 24px; font-weight: bold; margin-bottom: 25px; line-height: 1.4; }
-        
-        input, select { padding: 11px 12px; border: 1px solid #dcdfe6; border-radius: 6px; width: 100%; box-sizing: border-box; margin-bottom: 15px; font-size: 14px; transition: all 0.2s; -webkit-appearance: none; }
-        input:focus, select:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 2px rgba(39,174,96,0.1); }
-        
-        /* 移动端横向滚动保护层 */
-        .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 15px; border: 1px solid #eee; border-radius: 8px; }
-        table { width: 100%; border-collapse: collapse; min-width: 780px; }
-        th, td { border: 1px solid #f0f0f0; padding: 12px 6px; text-align: center; font-size: 14px; vertical-align: middle; }
-        th { background: #f8f9fa; font-weight: 600; color: #606266; }
-        
-        /* 按钮响应式样式 */
-        .btn { padding: 11px 18px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s; user-select: none; }
-        .btn-primary { background: var(--primary); color: white; }
-        .btn-primary:hover { opacity: 0.9; }
-        .btn-add { background: #1a73e8; color: white; margin-bottom: 15px; width: auto; }
-        .btn-danger { background: #f56c6c; color: white; padding: 6px 12px; font-size: 13px; border: none; border-radius: 4px; }
+        :root {
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --blue: #2563eb;
+            --danger: #ef4444;
+            --warn: #f59e0b;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 16px;
+            padding-bottom: 90px;
+        }
+        .card {
+            background: var(--card);
+            padding: 22px;
+            border-radius: 16px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+            border: 1px solid var(--border);
+            max-width: 1080px;
+            margin: 0 auto 16px;
+        }
+        #login-section { max-width: 420px; margin-top: 60px; text-align: center; }
+        #login-title { font-size: 22px; font-weight: 800; margin: 0 0 20px; line-height: 1.4; }
+        input, select {
+            padding: 11px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            width: 100%;
+            font-size: 14px;
+            background: #fff;
+            color: var(--text);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        input:focus, select:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+        }
+        .btn {
+            padding: 11px 18px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.15s;
+            user-select: none;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-blue { background: var(--blue); color: #fff; }
+        .btn-ghost { background: #e2e8f0; color: #334155; }
+        .btn-danger { background: #fee2e2; color: #dc2626; padding: 7px 10px; font-size: 12px; border-radius: 8px; }
         .hidden { display: none !important; }
 
-        table input[type="text"] { margin-bottom: 0; padding: 6px 8px; border-radius: 4px; border: 1px solid #ddd; }
-        table select { margin-bottom: 0; padding: 5px 6px; border-radius: 4px; border: 1px solid #ddd; -webkit-appearance: menulist; }
-
-        /* 🌟 核心高质感手机大打勾方框组件样式 */
-        .checkbox-container {
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+        .deadline-banner {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #b45309;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+        .validation-box {
+            padding: 12px 14px;
+            border-radius: 12px;
+            font-size: 13px;
+            margin-bottom: 16px;
+            line-height: 1.6;
+        }
+        .validation-ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+        .validation-warn { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+        .pair-chip {
             display: inline-block;
-            position: relative;
-            width: 28px;
-            height: 28px;
-            cursor: pointer;
-            user-select: none;
-            vertical-align: middle;
+            background: #fff;
+            border: 1px solid #a7f3d0;
+            color: #047857;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            margin: 3px 4px 0 0;
         }
-        /* 隐藏底层极小原生框 */
-        .checkbox-container input {
-            position: absolute;
-            opacity: 0;
-            cursor: pointer;
-            height: 0; width: 0;
-        }
-        /* 重新手绘的触控皮肤方块 */
-        .checkmark {
-            position: absolute;
-            top: 0; left: 0;
-            height: 28px; width: 28px;
-            background-color: #fff;
-            border: 2px solid #dcdfe6;
-            border-radius: 6px;
-            transition: all 0.15s ease;
-            box-sizing: border-box;
-        }
-        /* 激活外框高亮 */
-        .checkbox-container:hover input ~ .checkmark { border-color: var(--primary); }
-        /* 🔒 核心打勾状态：秒变绿底 */
-        .checkbox-container input:checked ~ .checkmark {
-            background-color: var(--primary);
-            border-color: var(--primary);
-        }
-        /* 利用边框旋转生成的隐形纯白对勾 ✓ */
-        .checkmark:after {
-            content: "";
-            position: absolute;
-            display: none;
-            left: 9px;
-            top: 4px;
-            width: 6px;
-            height: 11px;
-            border: solid white;
-            border-width: 0 3px 3px 0;
-            transform: rotate(45deg);
-        }
-        /* 🔒 核心打勾状态：让白勾闪现展现出来 */
-        .checkbox-container input:checked ~ .checkmark:after { display: block; }
 
-        /* 📱 手机移动端极端媒体查询适配 */
-        @media (max-width: 768px) {
-            body { padding: 10px; }
-            .card { padding: 15px; border-radius: 8px; }
-            #login-section { margin-top: 40px; }
-            
-            .header-panel { flex-direction: column !important; align-items: stretch !important; gap: 12px; }
-            .header-panel h2 { text-align: center; margin: 0 0 5px 0 !important; font-size: 20px; }
-            .header-btn-group { display: flex; gap: 10px; width: 100%; }
-            .header-btn-group .btn { flex: 1; padding: 10px 5px; font-size: 13px; }
-            
-            .group-config-row { flex-direction: column !important; align-items: stretch !important; }
-            .group-config-row select { width: 100% !important; margin: 8px 0 !important; }
-            
-            .contact-grid { grid-template-columns: 1fr !important; gap: 12px !important; }
-            .btn-add { width: 100%; } 
+        .contact-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+        .contact-box {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+        }
+        .contact-box h4 { margin: 0 0 8px; font-size: 13px; color: #334155; }
+        .contact-box input { padding: 8px 10px; margin-bottom: 8px; font-size: 13px; }
+        .contact-box input:last-child { margin-bottom: 0; }
+
+        /* 桌面表格 + 移动端卡片自适应 */
+        .athlete-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+        .athlete-row {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            display: grid;
+            grid-template-columns: 32px 1.2fr 78px 115px 1.6fr 1.2fr auto auto 105px 60px;
+            gap: 8px;
+            align-items: center;
+        }
+        .athlete-row input, .athlete-row select { padding: 8px 9px; font-size: 13px; }
+        .row-idx {
+            width: 26px; height: 26px; border-radius: 50%;
+            background: #e2e8f0; color: #475569; font-size: 12px; font-weight: 700;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .pill-toggle {
+            padding: 7px 11px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #fff;
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .pill-toggle.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+        }
+        .desktop-head {
+            display: grid;
+            grid-template-columns: 32px 1.2fr 78px 115px 1.6fr 1.2fr 68px 68px 105px 60px;
+            gap: 8px;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--muted);
+        }
+
+        .mobile-sticky-bar {
+            position: fixed;
+            left: 0; right: 0; bottom: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            border-top: 1px solid var(--border);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            z-index: 50;
+        }
+        .mobile-sticky-bar .btn { max-width: 360px; flex: 1; }
+
+        @media (max-width: 900px) {
+            .desktop-head { display: none; }
+            .athlete-row {
+                grid-template-columns: 28px 1fr 72px 105px;
+                gap: 8px;
+            }
+            .athlete-row .span-2 { grid-column: span 2; }
+            .athlete-row .span-4 { grid-column: 1 / -1; }
+            .athlete-row .actions-wrap {
+                grid-column: 1 / -1;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                align-items: center;
+                padding-top: 4px;
+                border-top: 1px dashed var(--border);
+            }
+        }
+        .modal-mask {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+            display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+        }
+        .modal-box {
+            background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 380px;
+            box-shadow: 0 16px 40px rgba(0,0,0,0.2);
         }
     </style>
 </head>
@@ -108,198 +226,121 @@
 
 <div id="login-section" class="card">
     <h2 id="login-title">🏆 赛事远程报名登录</h2>
-    <input type="text" id="login-unit" placeholder="输入您的单位全称（如：四川省东汽八一中学）">
-    <input type="password" id="login-pass" placeholder="输入登录密码（初始 123456）">
-    <button class="btn btn-primary" style="width: 100%;" onclick="attemptLogin()">进入报名系统</button>
+    <input type="text" id="login-unit" placeholder="输入代表单位全称（如：四川省东汽八一中学）" style="margin-bottom:12px;">
+    <input type="password" id="login-pass" placeholder="输入登录密码（首次登录初始密码 123456）" style="margin-bottom:16px;">
+    <button class="btn btn-primary" style="width:100%;" onclick="attemptLogin()">进入报名系统</button>
+    <p style="font-size:12px; color:var(--muted); margin:12px 0 0;">提示：请核对单位全称避免错字，支持同校多组别统一填报。</p>
 </div>
 
-<div id="form-section" class="card hidden">
-    <div class="header-panel" style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid #eee; padding-bottom: 15px;">
-        <h2 id="display-unit-name" style="color:var(--primary); margin: 0;">单位报名表</h2>
-        <div class="header-btn-group">
-            <button class="btn" style="background:#606266; color:white;" onclick="openPasswordModal()">🔐 修改密码</button>
-            <button id="save-submit-btn" class="btn btn-primary" onclick="submitRegistration()">💾 保存并提交</button>
+<div id="form-section" class="hidden">
+    <div class="card">
+        <div class="header-bar">
+            <div>
+                <h2 id="display-unit-name" style="margin:0; color:var(--primary-dark); font-size:20px;">单位报名表</h2>
+                <div style="font-size:12px; color:var(--muted); margin-top:4px;">支持一校多组别填报 · 自动校验双打配对</div>
+            </div>
+            <div style="display:flex; gap:8px;">
+                <button class="btn btn-ghost" onclick="openPasswordModal()">🔐 修改密码</button>
+                <button id="save-submit-btn-top" class="btn btn-primary" onclick="submitRegistration()">💾 保存并提交</button>
+            </div>
         </div>
-    </div>
-    <div id="deadline-banner" class="hidden" style="background:#fff2e8; border:1px solid #ffbb96; padding:10px 15px; border-radius:6px; margin:15px 0 0 0; text-align:center; font-size:14px; color:#d46b08;">
-        ⏳ 报名截止剩余时间：<span id="countdown-text" style="font-weight:bold; font-size:16px;">计算中...</span>
-    </div>
 
-    <div style="background:#ebf5ff; padding:15px; border-radius:8px; margin:20px 0;">
-        <div class="group-config-row" style="margin-bottom: 12px; display: flex; align-items: center; flex-wrap: wrap;">
-            <label style="font-weight:bold; color: #1a73e8;">参赛组别：</label>
-            <select id="unit-group" style="width:180px; display:inline-block; margin:0 10px; padding:6px; margin-bottom:0;">
-                <option value="初中组">初中组</option>
-                <option value="高中组">高中组</option>
-                <option value="小学甲组">小学甲组</option>
-                <option value="小学乙组">小学乙组</option>
-            </select>
-            <span style="color:#666; font-size:12px;">提示：系统将依此进行分组编排。</span>
+        <div id="deadline-banner" class="deadline-banner hidden">
+            ⏳ 报名截止剩余时间：<span id="countdown-text" style="font-weight:800;">计算中...</span>
         </div>
-        
-        <hr style="border:none; border-top:1px dashed #bae7ff; margin:12px 0;">
-        
-        <div class="contact-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
-            <div style="background:#fff; padding:12px; border-radius:6px; border-left:4px solid #1a73e8; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-                <div style="font-weight:bold; margin-bottom:8px; color:#1a73e8; font-size: 14px;">领队信息</div>
-                <input type="text" id="unit-leader-name" placeholder="领队姓名" style="padding:6px; margin-bottom:8px;">
-                <input type="text" id="unit-leader-phone" placeholder="领队电话" style="padding:6px; margin-bottom:0;">
+
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:#eff6ff; border:1px solid #bfdbfe; padding:12px 14px; border-radius:12px;">
+            <label style="font-weight:700; color:#1d4ed8; font-size:13px;">默认参赛组别：</label>
+            <select id="unit-group" style="width:160px; padding:7px 10px;" onchange="applyDefaultGroupToEmpty()"></select>
+            <span style="font-size:12px; color:#475569;">新增运动员自动带入该组别；若本校有多个组别，可在下方每名运动员处单独切换。</span>
+        </div>
+
+        <div class="contact-grid">
+            <div class="contact-box">
+                <h4>👔 领队信息（必填）</h4>
+                <input type="text" id="unit-leader-name" placeholder="领队姓名">
+                <input type="text" id="unit-leader-phone" placeholder="领队联系电话">
             </div>
-            <div style="background:#fff; padding:12px; border-radius:6px; border-left:4px solid #27ae60; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-                <div style="font-weight:bold; margin-bottom:8px; color:#27ae60; font-size: 14px;">教练员 1</div>
-                <input type="text" id="unit-coach-name" placeholder="教练 1 姓名" style="padding:6px; margin-bottom:8px;">
-                <input type="text" id="unit-coach-phone" placeholder="教练 1 电话" style="padding:6px; margin-bottom:0;">
+            <div class="contact-box">
+                <h4>💪 教练员 1</h4>
+                <input type="text" id="unit-coach-name" placeholder="教练 1 姓名">
+                <input type="text" id="unit-coach-phone" placeholder="教练 1 电话">
             </div>
-            <div style="background:#fff; padding:12px; border-radius:6px; border-left:4px solid #f39c12; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
-                <div style="font-weight:bold; margin-bottom:8px; color:#e67e22; font-size: 14px;">教练员 2</div>
-                <input type="text" id="unit-coach-name2" placeholder="教练 2 姓名" style="padding:6px; margin-bottom:8px;">
-                <input type="text" id="unit-coach-phone2" placeholder="教练 2 电话" style="padding:6px; margin-bottom:0;">
+            <div class="contact-box">
+                <h4>💪 教练员 2（选填）</h4>
+                <input type="text" id="unit-coach-name2" placeholder="教练 2 姓名">
+                <input type="text" id="unit-coach-phone2" placeholder="教练 2 电话">
             </div>
         </div>
     </div>
 
-    <button class="btn btn-add" onclick="addAthleteRow()">＋ 添加新运动员</button>  <span style="color:#000; font-size:16px;">提示：参加双打队员注明本队的双打配对序号（字母/数字）。</span>
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div>
+                <h3 style="margin:0; font-size:16px;">运动员名单（<span id="athlete-count">0</span> 人）</h3>
+                <div style="font-size:12px; color:var(--muted); margin-top:2px;">参加双打的搭档请填写相同的配对编号（如 A、B 或 1、2）</div>
+            </div>
+            <button class="btn btn-blue" onclick="addAthleteRow()">＋ 添加运动员</button>
+        </div>
 
-    
-    <div class="table-responsive">
-        <table>
-            <thead>
-                <tr>
-                    <th width="12%">姓名</th>
-                    <th width="10%">性别</th>
-                    <th width="24%">身份证号/学籍号</th>
-                    <th width="18%">联系电话</th>
-                    <th width="8%">团体</th>
-                    <th width="8%">单打</th>
-                    <th width="12%">双打搭档</th>
-                    <th width="10%">操作</th>
-                </tr>
-            </thead>
-            <tbody id="athlete-body"></tbody>
-        </table>
+        <div id="validation-banner" class="validation-box validation-ok">正在校验名单...</div>
+
+        <div class="desktop-head">
+            <div>#</div>
+            <div>姓名</div>
+            <div>性别</div>
+            <div>组别</div>
+            <div>身份证/学籍号</div>
+            <div>手机号</div>
+            <div style="text-align:center;">团体</div>
+            <div style="text-align:center;">单打</div>
+            <div>双打配对号</div>
+            <div>操作</div>
+        </div>
+        <div id="athlete-body" class="athlete-list"></div>
+    </div>
+
+    <div class="mobile-sticky-bar">
+        <button class="btn btn-blue" onclick="addAthleteRow()">＋ 添加队员</button>
+        <button id="save-submit-btn" class="btn btn-primary" onclick="submitRegistration()">💾 保存并提交报名</button>
+    </div>
+</div>
+
+<!-- 修改密码弹窗 -->
+<div id="pwd-modal" class="modal-mask">
+    <div class="modal-box">
+        <h3 style="margin:0 0 12px; font-size:17px;">🔐 修改单位登录密码</h3>
+        <input type="password" id="new-pwd-input" placeholder="输入新密码（至少6位）" style="margin-bottom:14px;">
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+            <button class="btn btn-ghost" onclick="closePasswordModal()">取消</button>
+            <button class="btn btn-primary" onclick="confirmPasswordChange()">确认修改</button>
+        </div>
     </div>
 </div>
 
 <script>
     const socket = io();
-    
-    // --- 新增：提取比赛代码并强制入房 ---
     const urlParams = new URLSearchParams(window.location.search);
     const tournamentCode = urlParams.get('code');
 
     if (!tournamentCode) {
-        document.body.innerHTML = '<div style="display:flex; justify-content:center; align-items:center; height:100vh; background:#f4f7f6; color:#f56c6c; text-align:center; padding:20px;"><h2>🚫 错误：URL 缺少比赛代码<br><br>请在网址末尾加上 ?code=你的比赛代码<br><br>领队请联系主办方获取完整报名链接。</h2></div>';
+        document.body.innerHTML = '<div style="display:flex; justify-content:center; align-items:center; height:100vh; color:#dc2626; text-align:center; padding:20px;"><h2>🚫 错误：URL 缺少比赛代码<br><br>请在网址末尾加上 ?code=你的比赛代码<br>请联系主办方获取完整报名链接。</h2></div>';
         throw new Error("Missing tournament code");
     }
 
     let currentUnit = "";
     let currentPass = "";
-    let authCredential = ""; 
-
+    let authCredential = "";
+    let availableGroups = ["初中组", "高中组", "小学甲组", "小学乙组"];
     let deadlineTimer = null;
- let targetDeadlineStr = "";
+    let targetDeadlineStr = "";
+    let isDeadlinePassed = false;
+    let athletesState = [];
 
- socket.on('connect', () => {
-     socket.emit('join_tournament', tournamentCode);
-     socket.emit('get_tournament_name');
-     socket.emit('get_registration_deadline'); // 🌟 新增
- });
-
- // 监听截止时间回传或变动
- socket.on('send_registration_deadline', (dt) => { handleDeadlineSync(dt); });
- socket.on('registration_deadline_changed', (dt) => { handleDeadlineSync(dt); });
-
- function handleDeadlineSync(dt) {
-     targetDeadlineStr = dt;
-     const banner = document.getElementById('deadline-banner');
-     if (deadlineTimer) clearInterval(deadlineTimer);
-
-     if (!dt) {
-         if(banner) banner.classList.add('hidden');
-         // 解锁保存按钮
-         document.getElementById('save-submit-btn').disabled = false;
-         document.getElementById('save-submit-btn').style.opacity = "1";
-         return;
-     }
-
-     if(banner) banner.classList.remove('hidden');
-
-     // 启动动态高频倒计时
-     const updateCountdown = () => {
-         const now = new Date();
-         const end = new Date(targetDeadlineStr);
-         const diff = end - now;
-
-         const saveBtn = document.getElementById('save-submit-btn');
-
-         if (diff <= 0) {
-             document.getElementById('countdown-text').innerHTML = "<b style='color:#f56c6c;'>⏰ 报名已截止（系统已锁死，无法提交）</b>";
-             if(saveBtn) {
-                 saveBtn.disabled = true;
-                 saveBtn.style.opacity = "0.4";
-                 saveBtn.innerText = "🔒 报名已截止";
-             }
-             clearInterval(deadlineTimer);
-             return;
-         }
-
-         // 计算天、时、分、秒
-         const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-         const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-         const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-         const secs = Math.floor((diff % (1000 * 60)) / 1000);
-
-         let timeStr = "";
-         if(days > 0) timeStr += `${days}天 `;
-         timeStr += `${hours.toString().padStart(2,'0')}小时${mins.toString().padStart(2,'0')}分${secs.toString().padStart(2,'0')}秒`;
-
-         document.getElementById('countdown-text').innerText = timeStr;
-         if(saveBtn && saveBtn.disabled) {
-             saveBtn.disabled = false;
-             saveBtn.style.opacity = "1";
-             saveBtn.innerHTML = "💾 保存并提交";
-         }
-     };
-
-     updateCountdown();
-     deadlineTimer = setInterval(updateCountdown, 1000);
- }
-
-    function attemptLogin() {
-        const unit = document.getElementById('login-unit').value.trim();
-        const pass = document.getElementById('login-pass').value.trim();
-        if(!unit || !pass) return alert("请输入单位和密码");
-        socket.emit('reg_login', { unit, pass });
-    }
-
-    socket.on('reg_login_res', (res) => {
-        if(res.success) {
-            currentUnit = res.unit;
-            currentPass = res.pass;
-            authCredential = res.pass; 
-            document.getElementById('login-section').classList.add('hidden');
-            document.getElementById('form-section').classList.remove('hidden');
-            document.getElementById('display-unit-name').innerText = currentUnit;
-            document.getElementById('athlete-body').innerHTML = ''; 
-            
-            if(res.tournamentName) {
-                document.getElementById('login-title').innerHTML = res.tournamentName + '<br><span style="font-size: 18px; color: #666; display: block; margin-top: 10px; font-weight: normal; letter-spacing: 1px;">报名登录</span>';
-                document.title = res.tournamentName + " - 领队端";
-            }
-
-            if(res.data) {
-                document.getElementById('unit-group').value = res.data.group || "初中组";
-                document.getElementById('unit-leader-name').value = res.data.leaderName || "";
-                document.getElementById('unit-leader-phone').value = res.data.leaderPhone || "";
-                document.getElementById('unit-coach-name').value = res.data.coachName || "";
-                document.getElementById('unit-coach-phone').value = res.data.coachPhone || "";
-                document.getElementById('unit-coach-name2').value = res.data.coachName2 || "";
-                document.getElementById('unit-coach-phone2').value = res.data.coachPhone2 || "";
-                
-                if(res.data.athletes && res.data.athletes.length > 0) res.data.athletes.forEach(a => addAthleteRow(a));
-                else addAthleteRow();
-            } else { addAthleteRow(); }
-        } else { alert(res.message); }
+    socket.on('connect', () => {
+        socket.emit('join_tournament', tournamentCode);
+        socket.emit('get_tournament_name');
+        socket.emit('get_registration_deadline');
     });
 
     function escapeHtml(str) {
@@ -312,104 +353,291 @@
 
     function updateTournamentTitle(name) {
         if (!name) return;
-        document.getElementById('login-title').innerHTML = escapeHtml(name) + '<br><span style="font-size: 18px; color: #666; display: block; margin-top: 10px; font-weight: normal; letter-spacing: 1px;">报名登录</span>';
-        document.title = name + ' - 领队端';
+        document.getElementById('login-title').innerHTML = escapeHtml(name) + '<br><span style="font-size:15px; color:#64748b; font-weight:500;">领队远程报名登录</span>';
+        document.title = name + ' - 领队报名端';
     }
-
     socket.on('send_tournament_name', updateTournamentTitle);
     socket.on('update_tournament_name', updateTournamentTitle);
     socket.on('tournament_name_changed', updateTournamentTitle);
 
     socket.on('groups_config', (groups) => {
+        if (!Array.isArray(groups) || groups.length === 0) return;
+        availableGroups = groups;
         const select = document.getElementById('unit-group');
-        const currentVal = select.value;
-        select.innerHTML = groups.map(g => `<option value="${g}">${g}</option>`).join('');
-        if(groups.includes(currentVal)) select.value = currentVal;
+        const prev = select.value;
+        select.innerHTML = groups.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+        if (groups.includes(prev)) select.value = prev;
+        renderAthletes();
     });
 
+    socket.on('send_registration_deadline', handleDeadlineSync);
+    socket.on('registration_deadline_changed', handleDeadlineSync);
+
+    function setSubmitLocked(locked) {
+        isDeadlinePassed = locked;
+        ['save-submit-btn', 'save-submit-btn-top'].forEach(id => {
+            const btn = document.getElementById(id);
+            if (!btn) return;
+            btn.disabled = locked;
+            btn.style.opacity = locked ? '0.45' : '1';
+            btn.innerText = locked ? '🔒 报名已截止' : '💾 保存并提交';
+        });
+    }
+
+    function handleDeadlineSync(dt) {
+        targetDeadlineStr = dt || "";
+        const banner = document.getElementById('deadline-banner');
+        if (deadlineTimer) clearInterval(deadlineTimer);
+        if (!targetDeadlineStr) {
+            banner.classList.add('hidden');
+            setSubmitLocked(false);
+            return;
+        }
+        banner.classList.remove('hidden');
+        const updateCountdown = () => {
+            const diff = new Date(targetDeadlineStr) - new Date();
+            if (diff <= 0) {
+                document.getElementById('countdown-text').innerHTML = "<span style='color:#dc2626;'>已截止（系统已锁定）</span>";
+                setSubmitLocked(true);
+                clearInterval(deadlineTimer);
+                return;
+            }
+            const days = Math.floor(diff / 86400000);
+            const hours = Math.floor((diff % 86400000) / 3600000);
+            const mins = Math.floor((diff % 3600000) / 60000);
+            const secs = Math.floor((diff % 60000) / 1000);
+            document.getElementById('countdown-text').innerText = `${days > 0 ? days + '天 ' : ''}${String(hours).padStart(2, '0')}时${String(mins).padStart(2, '0')}分${String(secs).padStart(2, '0')}秒`;
+            setSubmitLocked(false);
+        };
+        updateCountdown();
+        deadlineTimer = setInterval(updateCountdown, 1000);
+    }
+
+    function attemptLogin() {
+        const unit = document.getElementById('login-unit').value.trim();
+        const pass = document.getElementById('login-pass').value.trim();
+        if (!unit || !pass) return alert("请输入单位全称和密码");
+        socket.emit('reg_login', { unit, pass });
+    }
+
+    socket.on('reg_login_res', (res) => {
+        if (!res.success) return alert(res.message);
+        currentUnit = res.unit;
+        currentPass = res.pass;
+        authCredential = res.pass;
+        document.getElementById('login-section').classList.add('hidden');
+        document.getElementById('form-section').classList.remove('hidden');
+        document.getElementById('display-unit-name').innerText = currentUnit;
+        if (res.tournamentName) updateTournamentTitle(res.tournamentName);
+
+        const defaultGroup = (res.data && res.data.group) || availableGroups[0] || "初中组";
+        document.getElementById('unit-group').value = availableGroups.includes(defaultGroup) ? defaultGroup : availableGroups[0];
+        document.getElementById('unit-leader-name').value = (res.data && res.data.leaderName) || "";
+        document.getElementById('unit-leader-phone').value = (res.data && res.data.leaderPhone) || "";
+        document.getElementById('unit-coach-name').value = (res.data && res.data.coachName) || "";
+        document.getElementById('unit-coach-phone').value = (res.data && res.data.coachPhone) || "";
+        document.getElementById('unit-coach-name2').value = (res.data && res.data.coachName2) || "";
+        document.getElementById('unit-coach-phone2').value = (res.data && res.data.coachPhone2) || "";
+
+        if (res.data && Array.isArray(res.data.athletes) && res.data.athletes.length > 0) {
+            athletesState = res.data.athletes.map(a => ({
+                uid: a.uid || ('a_' + Math.random().toString(36).slice(2, 9)),
+                name: a.name || "",
+                gender: a.gender || a.sex || "男",
+                group: a.group || defaultGroup,
+                id: a.id || "",
+                phone: a.phone || "",
+                team: !!a.team,
+                single: !!a.single,
+                double: String(a.double || "").toUpperCase()
+            }));
+        } else {
+            athletesState = [];
+            addAthleteRow();
+        }
+        renderAthletes();
+    });
+
+    function addAthleteRow() {
+        const defGroup = document.getElementById('unit-group').value || availableGroups[0] || "初中组";
+        athletesState.push({
+            uid: 'a_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name: "", gender: "男", group: defGroup, id: "", phone: "",
+            team: false, single: true, double: ""
+        });
+        renderAthletes();
+    }
+
+    function applyDefaultGroupToEmpty() {
+        const defGroup = document.getElementById('unit-group').value;
+        athletesState.forEach(a => { if (!a.group) a.group = defGroup; });
+        renderAthletes();
+    }
+
+    function updateAthleteField(idx, field, val) {
+        if (!athletesState[idx]) return;
+        athletesState[idx][field] = field === 'double' ? String(val || '').trim().toUpperCase() : String(val || '').trim();
+        validateAndShowBanner();
+    }
+
+    function toggleAthleteBool(idx, field) {
+        if (!athletesState[idx]) return;
+        athletesState[idx][field] = !athletesState[idx][field];
+        renderAthletes();
+    }
+
+    function removeAthleteRow(idx) {
+        athletesState.splice(idx, 1);
+        renderAthletes();
+    }
+
+    function renderAthletes() {
+        const body = document.getElementById('athlete-body');
+        document.getElementById('athlete-count').innerText = athletesState.length;
+        const isMobile = window.innerWidth <= 900;
+
+        body.innerHTML = athletesState.map((a, idx) => {
+            const grpOpts = availableGroups.map(g => `<option value="${escapeHtml(g)}" ${a.group === g ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('');
+            if (isMobile) {
+                return `
+                <div class="athlete-row">
+                    <div class="row-idx">${idx + 1}</div>
+                    <input type="text" value="${escapeHtml(a.name)}" placeholder="姓名" oninput="updateAthleteField(${idx},'name',this.value)">
+                    <select onchange="updateAthleteField(${idx},'gender',this.value)">
+                        <option value="男" ${a.gender === '男' ? 'selected' : ''}>男</option>
+                        <option value="女" ${a.gender === '女' ? 'selected' : ''}>女</option>
+                    </select>
+                    <select onchange="updateAthleteField(${idx},'group',this.value)">${grpOpts}</select>
+                    <input class="span-2" type="text" value="${escapeHtml(a.id)}" placeholder="身份证/学籍号" oninput="updateAthleteField(${idx},'id',this.value)">
+                    <input class="span-2" type="text" value="${escapeHtml(a.phone)}" placeholder="手机号" oninput="updateAthleteField(${idx},'phone',this.value)">
+                    <div class="actions-wrap">
+                        <button type="button" class="pill-toggle ${a.team ? 'active' : ''}" onclick="toggleAthleteBool(${idx},'team')">${a.team ? '✓ 团体' : '+ 团体'}</button>
+                        <button type="button" class="pill-toggle ${a.single ? 'active' : ''}" onclick="toggleAthleteBool(${idx},'single')">${a.single ? '✓ 单打' : '+ 单打'}</button>
+                        <input type="text" value="${escapeHtml(a.double)}" placeholder="双打号 A/1" style="width:92px; text-transform:uppercase;" oninput="updateAthleteField(${idx},'double',this.value)">
+                        <button type="button" class="btn btn-danger" style="margin-left:auto;" onclick="removeAthleteRow(${idx})">删除</button>
+                    </div>
+                </div>`;
+            }
+            return `
+            <div class="athlete-row">
+                <div class="row-idx">${idx + 1}</div>
+                <input type="text" value="${escapeHtml(a.name)}" placeholder="姓名" oninput="updateAthleteField(${idx},'name',this.value)">
+                <select onchange="updateAthleteField(${idx},'gender',this.value)">
+                    <option value="男" ${a.gender === '男' ? 'selected' : ''}>男</option>
+                    <option value="女" ${a.gender === '女' ? 'selected' : ''}>女</option>
+                </select>
+                <select onchange="updateAthleteField(${idx},'group',this.value)">${grpOpts}</select>
+                <input type="text" value="${escapeHtml(a.id)}" placeholder="身份证/学籍号" oninput="updateAthleteField(${idx},'id',this.value)">
+                <input type="text" value="${escapeHtml(a.phone)}" placeholder="手机号" oninput="updateAthleteField(${idx},'phone',this.value)">
+                <button type="button" class="pill-toggle ${a.team ? 'active' : ''}" onclick="toggleAthleteBool(${idx},'team')">${a.team ? '✓ 团体' : '团体'}</button>
+                <button type="button" class="pill-toggle ${a.single ? 'active' : ''}" onclick="toggleAthleteBool(${idx},'single')">${a.single ? '✓ 单打' : '单打'}</button>
+                <input type="text" value="${escapeHtml(a.double)}" placeholder="双打号 A/1" style="text-transform:uppercase; text-align:center;" oninput="updateAthleteField(${idx},'double',this.value)">
+                <button type="button" class="btn btn-danger" onclick="removeAthleteRow(${idx})">删除</button>
+            </div>`;
+        }).join('');
+
+        validateAndShowBanner();
+    }
+
+    function validateAthletes() {
+        const errors = [];
+        const pairMap = {};
+        const valid = athletesState.filter(a => a.name.trim());
+        if (valid.length === 0) errors.push("请至少填写 1 名运动员姓名");
+
+        valid.forEach(a => {
+            if (!a.team && !a.single && !a.double) {
+                errors.push(`「${a.name}」未选择任何项目（团体 / 单打 / 双打至少选一项）`);
+            }
+            if (a.double) {
+                const key = `${a.group}::${a.double}`;
+                if (!pairMap[key]) pairMap[key] = [];
+                pairMap[key].push(a);
+            }
+        });
+
+        const pairs = [];
+        Object.entries(pairMap).forEach(([key, list]) => {
+            const [grp, code] = key.split('::');
+            if (list.length !== 2) {
+                errors.push(`双打配对号「${code}」(${grp}) 当前有 ${list.length} 人（必须刚好 2 人才能成对）`);
+            } else {
+                const type = list[0].gender !== list[1].gender ? '混双' : (list[0].gender === '女' ? '女双' : '男双');
+                pairs.push({ grp, code, type, names: `${list[0].name} / ${list[1].name}` });
+            }
+        });
+        return { valid, errors, pairs };
+    }
+
+    function validateAndShowBanner() {
+        const box = document.getElementById('validation-banner');
+        const { errors, pairs } = validateAthletes();
+        if (errors.length > 0) {
+            box.className = 'validation-box validation-warn';
+            box.innerHTML = `<b>⚠️ 提交前请核对以下异常：</b><br>` + errors.map(e => `• ${escapeHtml(e)}`).join('<br>');
+        } else {
+            box.className = 'validation-box validation-ok';
+            const pairHtml = pairs.length
+                ? `<div style="margin-top:4px;">已自动配对双打：` + pairs.map(p => `<span class="pair-chip">${escapeHtml(p.grp)} ${escapeHtml(p.type)}[${escapeHtml(p.code)}]: ${escapeHtml(p.names)}</span>`).join('') + `</div>`
+                : '';
+            box.innerHTML = `<b>✅ 名单格式与双打配对校验全部通过</b>${pairHtml}`;
+        }
+    }
+
     function submitRegistration() {
-        const athletes = Array.from(document.querySelectorAll('#athlete-body tr')).map(tr => {
-            const name = tr.querySelector('.a-name').value.trim();
-            if(!name) return null;
-            return {
-                name: name,
-                gender: tr.querySelector('.a-gender').value,
-                id: tr.querySelector('.a-id').value.trim(),
-                phone: tr.querySelector('.a-phone').value.trim(),
-                team: tr.querySelector('.a-team').checked,
-                single: tr.querySelector('.a-single').checked,
-                double: tr.querySelector('.a-double').value.trim().toUpperCase()
-            };
-        }).filter(a => a);
+        if (isDeadlinePassed) return alert("报名已截止，无法提交。");
+        const leaderName = document.getElementById('unit-leader-name').value.trim();
+        const leaderPhone = document.getElementById('unit-leader-phone').value.trim();
+        if (!leaderName || !leaderPhone) {
+            return alert("请填写领队姓名与联系电话后再提交！");
+        }
+        const { valid, errors } = validateAthletes();
+        if (errors.length > 0) {
+            if (!confirm("当前名单存在以下提示：\n\n" + errors.join("\n") + "\n\n是否仍要强制保存？建议先取消并修正。")) return;
+        }
 
         socket.emit('reg_save', {
             unit: currentUnit,
-            authPass: authCredential, 
-            newPass: currentPass,      
+            authPass: authCredential,
+            newPass: currentPass,
             group: document.getElementById('unit-group').value,
-            leaderName: document.getElementById('unit-leader-name').value.trim(),
-            leaderPhone: document.getElementById('unit-leader-phone').value.trim(),
+            leaderName,
+            leaderPhone,
             coachName: document.getElementById('unit-coach-name').value.trim(),
             coachPhone: document.getElementById('unit-coach-phone').value.trim(),
             coachName2: document.getElementById('unit-coach-name2').value.trim(),
             coachPhone2: document.getElementById('unit-coach-phone2').value.trim(),
-            athletes: athletes
+            athletes: valid
         });
     }
 
     socket.on('reg_save_res', (res) => {
-        if(res.success) {
-            alert("✅ 报名信息已成功保存并提交！");
-            authCredential = currentPass; 
+        if (res.success) {
+            authCredential = currentPass;
+            alert("✅ 报名信息已成功保存并同步至赛事管理端！");
         } else {
             alert("❌ 提交失败：" + res.message);
         }
     });
 
     function openPasswordModal() {
-        const p = prompt("请输入新密码（至少6位）：");
-        if (p === null) return;
-        const trimmed = p.trim();
-        if (trimmed.length >= 6) {
-            currentPass = trimmed;
-            alert("新密码已就绪，点击右上角‘保存并提交’后正式生效。");
-        } else {
-            alert("密码长度不足6位，未修改。");
-        }
+        document.getElementById('new-pwd-input').value = '';
+        document.getElementById('pwd-modal').style.display = 'flex';
+    }
+    function closePasswordModal() {
+        document.getElementById('pwd-modal').style.display = 'none';
+    }
+    function confirmPasswordChange() {
+        const p = document.getElementById('new-pwd-input').value.trim();
+        if (p.length < 6) return alert("密码长度至少 6 位");
+        currentPass = p;
+        closePasswordModal();
+        alert("新密码已暂存，点击“保存并提交”后正式生效。");
     }
 
-    function addAthleteRow(data = {}) {
-        const tbody = document.getElementById('athlete-body');
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td><input type="text" class="a-name" value="${escapeHtml(data.name || '')}" placeholder="姓名"></td>
-            <td>
-                <select class="a-gender">
-                    <option value="男" ${data.gender==='男'?'selected':''}>男</option>
-                    <option value="女" ${data.gender==='女'?'selected':''}>女</option>
-                </select>
-            </td>
-            <td><input type="text" class="a-id" value="${escapeHtml(data.id || '')}" placeholder="身份证/学籍号"></td>
-            <td><input type="text" class="a-phone" value="${escapeHtml(data.phone || '')}" placeholder="手机号"></td>
-            
-            <td>
-                <label class="checkbox-container">
-                    <input type="checkbox" class="a-team" ${data.team?'checked':''}>
-                    <span class="checkmark"></span>
-                </label>
-            </td>
-            <td>
-                <label class="checkbox-container">
-                    <input type="checkbox" class="a-single" ${data.single?'checked':''}>
-                    <span class="checkmark"></span>
-                </label>
-            </td>
-            
-            <td><input type="text" class="a-double" value="${escapeHtml(data.double || '')}" placeholder="配对序号A/1" style="margin:0;"></td>
-            <td><button class="btn btn-danger" onclick="this.parentElement.parentElement.remove()">删除</button></td>
-        `;
-        tbody.appendChild(tr);
-    }
+    window.addEventListener('resize', () => {
+        if (!document.getElementById('form-section').classList.contains('hidden')) renderAthletes();
+    });
 </script>
 </body>
 </html>

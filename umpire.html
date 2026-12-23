@@ -21,10 +21,6 @@
 
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-        html, body {
-            overscroll-behavior-x: none;
-        }
-
         body {
             font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
             background: #000;
@@ -497,7 +493,92 @@
             .ss-toolbar { display: none !important; }
             #scoresheet-preview-body { padding: 0 !important; background: #fff !important; overflow: visible !important; }
         }
-    </style>
+    
+/* === v3.0 裁判端防误触与高效操作升级 === */
+.footer-controls {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr 1.45fr 1fr !important;
+    gap: 8px !important;
+    padding: 8px 10px !important;
+    background: #0b0f17 !important;
+    border-top: 1px solid rgba(255,255,255,0.12) !important;
+}
+.footer-controls .btn-ctrl {
+    min-height: 48px !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    border-radius: 10px !important;
+    letter-spacing: 0.3px;
+}
+#win-point-banner {
+    display: none;
+    background: linear-gradient(90deg, #059669, #10b981);
+    color: #fff;
+    padding: 9px 14px;
+    font-size: 14px;
+    font-weight: 800;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    animation: pulse-banner 1.6s infinite;
+}
+@keyframes pulse-banner {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.12); }
+}
+.action-sheet-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    z-index: 600;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px;
+}
+.action-sheet-box {
+    width: 100%;
+    max-width: 460px;
+    background: #161b26;
+    border: 1px solid #334155;
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 -10px 30px rgba(0,0,0,0.45);
+}
+.sheet-btn {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 11px;
+    border: 1px solid #334155;
+    background: #1e293b;
+    color: #f8fafc;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.sheet-btn.danger { background: rgba(220,38,38,0.16); border-color: rgba(220,38,38,0.5); color: #fca5a5; }
+.sheet-btn.primary { background: rgba(37,99,235,0.2); border-color: rgba(59,130,246,0.5); color: #93c5fd; }
+.resume-sub-banner {
+    background: linear-gradient(135deg, rgba(16,185,129,0.22), rgba(5,150,105,0.12));
+    border: 1px solid #10b981;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+</style>
 </head>
 <body>
 
@@ -565,14 +646,15 @@
                 <div class="mode-icon">🏆</div>
                 <div>
                     <div class="mode-title">团体赛</div>
-                    <div class="mode-desc">逐场录入项目与选手名单，保存后隐藏锁定，双方就绪后揭晓开赛</div>
+                    <div class="mode-desc">逐场录入项目与选手名单，保存后隐藏锁定，双方就绪后开赛</div>
                 </div>
             </button>
+        </div>
             <button class="mode-btn" style="padding:14px 20px;" onclick="openManualHistory()">
                 <div class="mode-icon" style="font-size:28px;">🗂️</div>
                 <div>
                     <div class="mode-title" style="font-size:16px;">历史比赛记录 <span id="history-count-badge" style="color:var(--accent-gold); font-size:13px;"></span></div>
-                    <div class="mode-desc">回看本机保存的单项赛与团体赛成绩，随时补导标准计分表</div>
+                    <div class="mode-desc">回看本机保存的单项赛与团体赛成绩</div>
                 </div>
             </button>
         </div>
@@ -593,7 +675,7 @@
         <div id="manual-history-list" style="display:flex; flex-direction:column; gap:10px; max-height:60dvh; overflow-y:auto;"></div>
         <div class="btn-row" style="margin-top:14px;">
             <button class="secondary-btn" style="background:#7f1d1d;" onclick="clearAllHistory()">🗑️ 清空全部</button>
-            <button class="secondary-btn" onclick="showScreen(lastHistoryParent || 'manual-format-screen')">🔙 返回</button>
+            <button class="secondary-btn" onclick="showScreen('manual-format-screen')">🔙 返回</button>
         </div>
     </div>
 </div>
@@ -631,8 +713,8 @@
             <div>
                 <label class="form-label">决胜方式（金球）</label>
                 <select id="ms-golden-point" class="form-select">
-                    <option value="0" selected>常规追分</option>
-                    <option value="1">金球决胜</option>
+                    <option value="0" selected>常规追分（净胜2分至封顶）</option>
+                    <option value="1">金球决胜（平分一球定胜）</option>
                 </select>
             </div>
         </div>
@@ -702,8 +784,8 @@
             <div>
                 <label class="form-label">决胜方式（金球）</label>
                 <select id="mt-golden-point" class="form-select">
-                    <option value="0" selected>常规追分</option>
-                    <option value="1">金球决胜</option>
+                    <option value="0" selected>常规追分（净胜2分至封顶）</option>
+                    <option value="1">金球决胜（平分一球定胜）</option>
                 </select>
             </div>
         </div>
@@ -738,6 +820,9 @@
             <div id="mt-hub-u2" style="font-size:18px; font-weight:900; color:#90caf9; flex:1; text-align:right;">B单位</div>
         </div>
         <div id="mt-hub-status" style="text-align:center; font-size:12px; color:var(--text-muted); margin-bottom:12px;">团体赛进行中</div>
+
+        <!-- 进行中小场一键恢复区 -->
+        <div id="mt-playing-resume-box" style="display:none;"></div>
 
         <!-- 已完赛小场列表 -->
         <div id="mt-completed-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;"></div>
@@ -870,7 +955,7 @@
                         <button class="btn-ctrl" onclick="manualSwapPos(1)" style="background:#444;">↕️ 左侧对调</button>
                         <button class="btn-ctrl" onclick="manualSwapPos(2)" style="background:#444;">↕️ 右侧对调</button>
                     </div>
-                    <button class="primary-btn" onclick="startMatchNow()">✅ 站位确认，开始比赛</button>
+                    <button id="btn-start-match" class="primary-btn" onclick="startMatchNow()">✅ 站位确认，开始比赛</button>
                     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;">
                         <button class="secondary-btn" style="margin:0;" onclick="cancelPrep()">🔙 返回</button>
                         <button class="secondary-btn" style="margin:0; background:#b91c1c;" onclick="handleWalkover()">🏳️ 选手弃权</button>
@@ -940,6 +1025,11 @@
         </div>
     </div>
 
+    <div id="win-point-banner" onclick="handleSmartPrimaryAction(event)">
+        <span id="win-point-banner-text">🏁 本局已达胜分，点此一键确认</span>
+        <span style="background:rgba(255,255,255,0.22); padding:3px 10px; border-radius:999px; font-size:12px;">确认 ›</span>
+    </div>
+
     <div class="match-info-bar" id="generic-info-bar">
         <span id="match-title" style="font-weight:bold; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">载入中...</span>
         <span id="rule-badge" style="color:#ffeb3b; font-size:11px; flex-shrink:0; font-weight:bold;"></span>
@@ -947,14 +1037,26 @@
     </div>
 
     <div class="footer-controls">
-        <button class="btn-ctrl" onclick="cancelPrep()" style="background:#444;">🔙返回</button>
-        <button class="btn-ctrl" onclick="undo()">撤销</button>
-        <button class="btn-ctrl" onclick="swapSides()">换边</button>
-        <button class="btn-ctrl" onclick="manualToggleServer()">换发</button>
-        <button class="btn-ctrl" onclick="handleWalkover()" style="color:var(--red);">弃权</button>
-        <button class="btn-ctrl" onclick="finishSet()" style="color:#fbbf24;">结束局</button>
-        <button class="btn-ctrl" onclick="openMatchScoresheetModal()" style="background:#1d4ed8;">计分表</button>
-        <button id="submit-btn" class="btn-ctrl" style="background:var(--badminton-green);" onclick="handleGlobalSubmit(event)">🏆提交</button>
+        <button class="btn-ctrl" onclick="undo()" style="background:#334155;">↩ 撤销</button>
+        <button class="btn-ctrl" onclick="swapSides()" style="background:#334155;">🔄 换边</button>
+        <button id="submit-btn" class="btn-ctrl" style="background:var(--badminton-green); color:#fff;" onclick="handleSmartPrimaryAction(event)">🏁 结束局</button>
+        <button class="btn-ctrl" onclick="openMoreActionsSheet()" style="background:#1e293b; border:1px solid #475569;">⋯ 更多</button>
+    </div>
+</div>
+
+<!-- ==================== 裁判更多操作抽屉（防误触） ==================== -->
+<div id="more-actions-sheet" class="action-sheet-overlay" onclick="if(event.target===this) closeMoreActionsSheet()">
+    <div class="action-sheet-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <span style="font-weight:800; color:#f8fafc; font-size:16px;">⚙️ 执裁辅助操作</span>
+            <span id="wakelock-status-tag" style="font-size:11px; color:#34d399;">☀️ 屏幕常亮已守护</span>
+        </div>
+        <button class="sheet-btn" onclick="closeMoreActionsSheet(); manualToggleServer();"><span>🏸 切换发球方</span><span style="opacity:.6;">手动纠偏</span></button>
+        <button class="sheet-btn primary" onclick="closeMoreActionsSheet(); openMatchScoresheetModal();"><span>📋 查看 / 导出 BWF 计分表</span><span style="opacity:.7;">打印/分享</span></button>
+        <button class="sheet-btn" onclick="closeMoreActionsSheet(); handleGlobalSubmit(event);"><span>🏆 直接提交最终成绩</span><span style="opacity:.6;">赛毕提交</span></button>
+        <button class="sheet-btn danger" onclick="closeMoreActionsSheet(); handleWalkover();"><span>🏳️ 判定选手弃权 (W/O / RET)</span><span style="opacity:.7;">需二次确认</span></button>
+        <button class="sheet-btn" onclick="closeMoreActionsSheet(); cancelPrep();"><span>🔙 释放场地锁并返回列表</span><span style="opacity:.6;">安全退出</span></button>
+        <button class="sheet-btn" style="justify-content:center; background:#0f172a; color:#94a3b8;" onclick="closeMoreActionsSheet()">取消</button>
     </div>
 </div>
 
@@ -1014,8 +1116,10 @@
         <div class="ss-toolbar">
             <span style="font-weight:800; font-size:15px;">📋 标准计分表预览</span>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button id="ss-btn-upload" style="background:#0284c7; display:none;" onclick="uploadCurrentScoresheetToServer()">☁️ 上传到服务端</button>
+                <button id="ss-btn-wechat" style="background:#07c160;" onclick="shareScoresheetWeChat()">💬 微信分享</button>
                 <button style="background:#059669;" onclick="printScoresheet()">🖨️ 打印 / 存PDF</button>
-                <button style="background:#2563eb;" onclick="downloadScoresheetHtml()">💾 下载计分表 (.html)</button>
+                <button style="background:#2563eb;" onclick="downloadScoresheetHtml()">💾 下载 (.html)</button>
                 <button style="background:#4b5563;" onclick="closeScoresheetModal()">关闭</button>
             </div>
         </div>
@@ -1101,22 +1205,7 @@ let manualTeam = {
 let currentScoresheetHtml = '';
 let currentScoresheetFilename = '标准计分表.html';
 
-// 统一屏幕切换 & 移动端侧滑/返回键拦截导航
-let currentScreenId = 'mode-screen';
-let lastHistoryParent = 'mode-screen';
-let historyGuardReady = false;
-
-function armHistoryGuard() {
-    if (!window.history || !window.history.pushState) return;
-    if (!historyGuardReady) {
-        history.replaceState({ __umpireSentinel: true }, '');
-        history.pushState({ __umpireActive: true, screen: currentScreenId }, '');
-        historyGuardReady = true;
-    } else if (!history.state || !history.state.__umpireActive) {
-        history.pushState({ __umpireActive: true, screen: currentScreenId }, '');
-    }
-}
-
+// 统一屏幕切换
 function showScreen(screenId) {
     document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
     document.getElementById('umpire-screen').style.display = 'none';
@@ -1129,78 +1218,7 @@ function showScreen(screenId) {
         const el = document.getElementById(screenId);
         if (el) el.classList.add('active');
     }
-    currentScreenId = screenId;
-    armHistoryGuard();
 }
-
-function closeTopVisibleModal() {
-    const isVisible = (id) => {
-        const el = document.getElementById(id);
-        return el && el.style.display && el.style.display !== 'none';
-    };
-    if (isVisible('scoresheet-modal')) {
-        closeScoresheetModal();
-        return true;
-    }
-    if (isVisible('lineup-modal')) {
-        document.getElementById('lineup-modal').style.display = 'none';
-        return true;
-    }
-    if (isVisible('walkover-modal')) {
-        document.getElementById('walkover-modal').style.display = 'none';
-        return true;
-    }
-    if (isVisible('result-overlay')) {
-        closeResultModal();
-        return true;
-    }
-    if (isVisible('break-overlay')) {
-        closeBreak();
-        return true;
-    }
-    return false;
-}
-
-function handleAppBackNavigation() {
-    // 1. 若当前有打开的弹窗，优先关闭弹窗
-    if (closeTopVisibleModal()) return;
-
-    // 2. 按页面层级返回上一级
-    switch (currentScreenId) {
-        case 'umpire-screen':
-            cancelPrep();
-            break;
-        case 'manual-team-hub-screen':
-            exitManualTeamHub();
-            break;
-        case 'manual-team-setup-screen':
-        case 'manual-single-screen':
-            showScreen('manual-format-screen');
-            break;
-        case 'manual-history-screen':
-            showScreen(lastHistoryParent || (state.mode === 'manual' ? 'manual-format-screen' : 'mode-screen'));
-            break;
-        case 'manual-format-screen':
-            showScreen('mode-screen');
-            break;
-        case 'match-list-screen':
-            showScreen('setup-screen');
-            break;
-        case 'setup-screen':
-            showScreen('mode-screen');
-            break;
-        case 'mode-screen':
-        default:
-            // 已在首页，阻止误滑直接退出网页
-            break;
-    }
-}
-
-window.addEventListener('popstate', () => {
-    handleAppBackNavigation();
-    // 重新压入守卫状态，确保下次左滑/右滑仍能拦截返回上一级
-    armHistoryGuard();
-});
 
 // 统一持久化
 function persistState() {
@@ -1335,6 +1353,63 @@ function bindSocketEvents(sock) {
         if (name) state.tournamentName = name;
     });
 
+    sock.on('scoresheet_uploaded', (res) => {
+        if (res && res.success) {
+            alert('✅ 计分表已成功上传至服务端！');
+        } else {
+            alert('上传失败：' + (res && res.message ? res.message : '网络异常'));
+        }
+    });
+
+    sock.on('scoresheet_data', (res) => {
+        if (!res || !res.success) {
+            alert((res && res.message) || '暂未找到该场次的计分表数据');
+            return;
+        }
+        const fallbackMatch = lastRequestedMatchMeta || {};
+        if (res.scoresheetData) {
+            const d = res.scoresheetData;
+            const html = buildSingleScoresheetContent(d);
+            showScoresheetModal(html, `计分表_${d.eventType || '比赛'}_${(d.p1Players || []).join('-')}_vs_${(d.p2Players || []).join('-')}.html`, {
+                matchId: res.matchId, subIdx: res.subIdx, details: res.details || d.details || '', scoresheetData: d, shareText: `${d.eventType || ''} ${d.unit1 || ''} ${(d.p1Players || []).join('/')} ${d.sets1}:${d.sets2} ${d.unit2 || ''} ${(d.p2Players || []).join('/')} (${d.details || ''})`
+            });
+            return;
+        }
+        if (res.scoresheetHtml) {
+            showScoresheetModal(res.scoresheetHtml, `计分表_${fallbackMatch.title || '比赛'}.html`, {
+                matchId: res.matchId, subIdx: res.subIdx, details: res.details || ''
+            });
+            return;
+        }
+        // 没有逐分数据时用最终比分构建可读标准表
+        const setsParts = String(res.finalScore || '0:0').split(':').map(n => parseInt(n, 10) || 0);
+        const setHist = (res.details && res.details !== 'undefined') ? String(res.details).trim().split(/\s+/).filter(Boolean) : [];
+        const p1Str = String(res.p1 || fallbackMatch.p1 || '甲方').replace(/[\(（].*?[\)）]/g, '').trim();
+        const p2Str = String(res.p2 || fallbackMatch.p2 || '乙方').replace(/[\(（].*?[\)）]/g, '').trim();
+        const built = {
+            tournamentName: state.tournamentName || '羽毛球比赛',
+            eventType: res.title || fallbackMatch.title || '羽毛球',
+            matchId: res.matchId,
+            courtLabel: state.court ? `${state.court}号场` : '',
+            format: fallbackMatch.format || 3,
+            pointSystem: fallbackMatch.pointSystem || 21,
+            goldenPoint: !!fallbackMatch.goldenPoint,
+            startTime: '',
+            finishTime: '',
+            unit1: '', unit2: '',
+            p1Players: p1Str.split('/').map(s => s.trim()).filter(Boolean),
+            p2Players: p2Str.split('/').map(s => s.trim()).filter(Boolean),
+            sets1: setsParts[0] || 0,
+            sets2: setsParts[1] || 0,
+            includeCurrentSet: false,
+            setHistory: setHist,
+            pointLog: []
+        };
+        showScoresheetModal(buildSingleScoresheetContent(built), `计分表_${built.eventType}_${p1Str}_vs_${p2Str}.html`, {
+            matchId: res.matchId, subIdx: res.subIdx, details: res.details || '', scoresheetData: built
+        });
+    });
+
     sock.on('auto_submatch_blind_status', (data) => {
         if (!manualTeam || !manualTeam.isAutoMode || String(data.matchId) !== String(manualTeam.matchId)) return;
         const ps = data.pendingSub || {};
@@ -1377,19 +1452,27 @@ function bindSocketEvents(sock) {
 
     // 合并原本重复的两处 lock_status 监听
     sock.on('lock_status', (res) => {
-        if (!res.success) {
-            alert(res.message);
+        if (lockMatchTimer) {
+            clearTimeout(lockMatchTimer);
+            lockMatchTimer = null;
+        }
+        resetStartMatchBtn();
+        if (!res || !res.success) {
+            alert((res && res.message) || '锁定比赛失败，请重试');
             showScreen('match-list-screen');
             return;
         }
         state.isStarted = true;
         document.getElementById('prep-overlay').style.display = 'none';
+        try {
 
         if (res.isTeamMatch && res.subMatches) {
-            if (!state.teamTie) state.teamTie = { scores: [], order: [] };
+            if (!state.teamTie) state.teamTie = { isAutoTeam: true, subIdx: res.activeSubIndex || 0, currentSubIndex: res.activeSubIndex || 0, scores: [], order: [] };
             state.teamTie.subMatches = res.subMatches;
             state.teamTie.scores = res.subMatches.map(sm => sm.status === 'finished' ? sm.score : null);
-            renderTeamTieUI();
+            if (state.sportType === 'badminton_team' && typeof renderManualTeamHub === 'function' && manualTeam && manualTeam.isAutoMode) {
+                renderManualTeamHub();
+            }
         }
 
         if (res.frozenScore) {
@@ -1425,6 +1508,10 @@ function bindSocketEvents(sock) {
                 }
             }
             applySwapDirection();
+            updateUI();
+        }
+        } catch (err) {
+            console.error('lock_status sync error:', err);
             updateUI();
         }
     });
@@ -1502,9 +1589,6 @@ function updateHistoryCountBadge() {
 }
 
 function openManualHistory() {
-    if (currentScreenId === 'mode-screen' || currentScreenId === 'manual-format-screen') {
-        lastHistoryParent = currentScreenId;
-    }
     historyFilter = 'all';
     renderHistoryList();
     showScreen('manual-history-screen');
@@ -1885,7 +1969,63 @@ function selectManualTeamEvent(ev) {
     renderManualTeamHub();
 }
 
+function resumeAutoPlayingSubMatch() {
+    if (!manualTeam || !manualTeam.playingSub) return;
+    const { index, data: sm } = manualTeam.playingSub;
+    const ev = sm.name || '男单';
+    const isDoubles = ev.includes('双');
+    const p1Arr = Array.isArray(sm.p1Players) && sm.p1Players.length ? sm.p1Players : String(sm.p1 || '').split('/').map(s => s.trim()).filter(Boolean);
+    const p2Arr = Array.isArray(sm.p2Players) && sm.p2Players.length ? sm.p2Players : String(sm.p2 || '').split('/').map(s => s.trim()).filter(Boolean);
+    state.mode = 'auto';
+    state.isLive = true;
+    state.isStarted = true;
+    state.matchId = manualTeam.matchId;
+    state.sportType = 'badminton';
+    state.format = manualTeam.subFormat || 3;
+    state.pointSystem = manualTeam.pointSystem || 21;
+    state.goldenPoint = !!manualTeam.goldenPoint;
+    state.isDoubles = isDoubles;
+    state.eventType = ev;
+    state.matchTitle = `${manualTeam.tournamentName} · 第${index + 1}场(${ev})`;
+    state.p1.unit = manualTeam.unit1;
+    state.p2.unit = manualTeam.unit2;
+    state.p1.players = isDoubles ? [p1Arr[0] || '', p1Arr[1] || ''] : [p1Arr[0] || '', ''];
+    state.p2.players = isDoubles ? [p2Arr[0] || '', p2Arr[1] || ''] : [p2Arr[0] || '', ''];
+    state.p1.score = parseInt(sm.p1Score, 10) || 0;
+    state.p2.score = parseInt(sm.p2Score, 10) || 0;
+    state.p1.sets = parseInt(sm.p1Sets, 10) || 0;
+    state.p2.sets = parseInt(sm.p2Sets, 10) || 0;
+    state.currentSet = state.p1.sets + state.p2.sets + 1;
+    state.history = [];
+    state.setHistory = [];
+    state.pointLog = [[]];
+    state.teamTie = { isManualTeam: false, isAutoTeam: true, matchNum: index + 1, subIdx: index, currentSubIndex: index };
+    activateScoringModule('badminton');
+    const prep = document.getElementById('prep-overlay');
+    if (prep) prep.style.display = 'none';
+    requestScreenWakeLock();
+    updateUI();
+}
+
 function renderManualTeamHub() {
+    if (!manualTeam) return;
+    const resumeBox = document.getElementById('mt-playing-resume-box');
+    if (resumeBox) {
+        if (manualTeam.playingSub && manualTeam.playingSub.data) {
+            const ps = manualTeam.playingSub;
+            resumeBox.style.display = 'block';
+            resumeBox.innerHTML = `<div class="resume-sub-banner">
+                <div style="font-size:13px; color:#d1fae5; line-height:1.5;">
+                    <b>⚡ 检测到正在进行的第 ${ps.index + 1} 场 (${ps.data.name || '单项'})</b><br>
+                    ${ps.data.p1 || ''} VS ${ps.data.p2 || ''} · 当前比分 ${ps.data.p1Score || 0}:${ps.data.p2Score || 0} (局分 ${ps.data.p1Sets || 0}:${ps.data.p2Sets || 0})
+                </div>
+                <button type="button" class="primary-btn" style="width:auto; margin:0; padding:10px 16px; font-size:13px;" onclick="resumeAutoPlayingSubMatch()">▶ 继续执裁此场</button>
+            </div>`;
+        } else {
+            resumeBox.style.display = 'none';
+            resumeBox.innerHTML = '';
+        }
+    }
     document.getElementById('mt-hub-u1').innerText = manualTeam.unit1;
     document.getElementById('mt-hub-u2').innerText = manualTeam.unit2;
     const [w1, w2] = getManualTeamWins();
@@ -2049,7 +2189,7 @@ function launchTeamSubMatch(matchNum, ev, p1Arr, p2Arr, subIdx, autoMode) {
     state.p1 = { players: doubles ? p1Arr : [p1Arr[0] || '', ''], unit: manualTeam.unit1, score: 0, sets: 0, pos: 0 };
     state.p2 = { players: doubles ? p2Arr : [p2Arr[0] || '', ''], unit: manualTeam.unit2, score: 0, sets: 0, pos: 0 };
     state.pointLog = [[]];
-    state.teamTie = { isManualTeam: !autoMode, isAutoTeam: autoMode, matchNum, subIdx };
+    state.teamTie = { isManualTeam: !autoMode, isAutoTeam: autoMode, matchNum, subIdx, currentSubIndex: subIdx };
 
     activateScoringModule('badminton');
     showPrepBanner();
@@ -2097,6 +2237,7 @@ function exitManualTeamHub() {
 }
 
 function showPrepBanner() {
+    resetStartMatchBtn();
     const banner = document.getElementById('prep-matchup-banner');
     if (!banner) return;
     const p1 = `${state.p1.unit ? state.p1.unit + ' · ' : ''}${formatTeamName(state.p1)}`;
@@ -2358,6 +2499,10 @@ function renderMatchList(queue) {
         const projMap = { badminton_team: '🏸 羽毛球团体赛', badminton: '羽毛球', table_tennis: '乒乓球', basketball: '篮球' };
         const projectText = (match.title && match.title.includes('团体')) ? '🏸 羽毛球团体赛' : (projMap[match.sportType] || '自定义对抗');
 
+        const finDetailsHtml = (match.isFinished && match.details && match.details !== 'undefined')
+            ? `<div style="font-size:12px; color:#fbbf24; margin-top:6px;">各局小分：${escapeHtml(match.details)} <span style="color:#60a5fa; text-decoration:underline; margin-left:6px;">查看/下载计分表</span></div>`
+            : (match.isFinished ? `<div style="font-size:12px; color:#60a5fa; margin-top:6px; text-decoration:underline;">点击查看 / 下载计分表</div>` : '');
+
         div.innerHTML = `
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                 <div style="font-weight:bold; font-size:15px;">${escapeHtml(match.title)}</div>
@@ -2365,17 +2510,20 @@ function renderMatchList(queue) {
             </div>
             <div style="color:#e5e7eb; font-size:16px; font-weight:bold; margin-top:8px;">${escapeHtml(displayP1)} <span style="color:#9ca3af; font-size:12px;">VS</span> ${escapeHtml(displayP2)}</div>
             <div style="font-size:12px; color:#34d399; margin-top:8px;">赛制: ${totalSets}局${Math.ceil(totalSets / 2)}胜 · ${getRulesText(match.pointSystem || 21, !!match.goldenPoint)} | 项目: ${projectText}</div>
+            ${finDetailsHtml}
         `;
 
         div.onclick = () => {
             if (match.isFinished) {
-                const details = match.details && match.details !== 'undefined' ? match.details : '暂无小场比分';
-                alert(`🏅 本场比赛已结束\n\n${displayP1}  ${match.finalScore || ''}  ${displayP2}\n\n详情：${details}`);
+                requestServerScoresheet(match);
                 return;
             }
             const isTeamItem = match.sportType === 'badminton_team' || (match.title && match.title.includes('团体'));
-            loadMatch(match);
             if (!isTeamItem) showScreen('umpire-screen');
+            loadMatch(match);
+            if (!isTeamItem && !state.isStarted) {
+                document.getElementById('prep-overlay').style.display = 'flex';
+            }
         };
         container.appendChild(div);
     });
@@ -2419,6 +2567,7 @@ function loadMatch(data) {
         state.server = 1; state.currentSet = 1;
         state.history = []; state.setHistory = []; state.pointLog = [[]];
         state.startTime = formatNowDate();
+        state.finishTime = '';
         state.breakTriggered = false;
     }
 
@@ -2466,6 +2615,11 @@ function loadMatch(data) {
                 side1Players: [],
                 side2Players: []
             },
+            playingSub: (() => {
+                const idx = (data.subMatches || []).findIndex(sm => sm && sm.status === 'playing');
+                if (idx === -1) return null;
+                return { index: idx, data: data.subMatches[idx] };
+            })(),
             activeSubIdx: -1
         };
         state.sportType = 'badminton_team';
@@ -2708,8 +2862,64 @@ function startScoringSubMatch(idx) {
 }
 
 // ==================== 8. 计分、撤销、局间与提交 ====================
+let lastPointTapAt = 0;
+let wakeLockSentinel = null;
+
+async function requestScreenWakeLock() {
+    try {
+        if ('wakeLock' in navigator && !wakeLockSentinel) {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+        }
+    } catch (e) { /* 浏览器不支持或低电量模式自动忽略 */ }
+}
+
+function releaseScreenWakeLock() {
+    if (wakeLockSentinel) {
+        try { wakeLockSentinel.release(); } catch (e) {}
+        wakeLockSentinel = null;
+    }
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state && state.isLive && state.isStarted) {
+        requestScreenWakeLock();
+    }
+});
+
+function openMoreActionsSheet() {
+    const el = document.getElementById('more-actions-sheet');
+    if (el) el.style.display = 'flex';
+}
+function closeMoreActionsSheet() {
+    const el = document.getElementById('more-actions-sheet');
+    if (el) el.style.display = 'none';
+}
+
+function isBadmintonSetReachedWin() {
+    if (state.sportType !== 'badminton') return false;
+    const s1 = state.p1.score, s2 = state.p2.score;
+    const target = state.pointSystem === 15 ? 15 : 21;
+    const cap = state.pointSystem === 15 ? 21 : 30;
+    if (state.goldenPoint) return Math.max(s1, s2) >= target;
+    if (Math.max(s1, s2) >= cap) return true;
+    return Math.max(s1, s2) >= target && Math.abs(s1 - s2) >= 2;
+}
+
+function handleSmartPrimaryAction(e) {
+    const winThreshold = Math.ceil(state.format / 2);
+    if (state.sportType === 'basketball' || state.p1.sets >= winThreshold || state.p2.sets >= winThreshold) {
+        handleGlobalSubmit(e);
+    } else {
+        finishSet();
+    }
+}
+
 function addPoint(n) {
     if (!state.isLive || !state.isStarted) return;
+    const now = Date.now();
+    if (now - lastPointTapAt < 150) return; // 150ms 防手抖双击防误触
+    lastPointTapAt = now;
     state.history.push(structuredClone({
         p1: state.p1,
         p2: state.p2,
@@ -2724,7 +2934,9 @@ function addPoint(n) {
     state.pointLog[state.currentSet - 1].push({
         scorer: n,
         p1: state.p1.score,
-        p2: state.p2.score
+        p2: state.p2.score,
+        srv: state.server,
+        srvPos: state['p' + state.server].pos || 0
     });
     updateUI();
 }
@@ -2739,17 +2951,67 @@ function undo() {
     updateUI();
 }
 
+let lockMatchTimer = null;
+
+function resetStartMatchBtn() {
+    const btn = document.getElementById('btn-start-match');
+    if (btn) {
+        btn.disabled = false;
+        btn.innerText = '✅ 站位确认，开始比赛';
+    }
+}
+
 function startMatchNow() {
+    requestScreenWakeLock();
     if (state.mode === 'manual') {
         state.isStarted = true;
         document.getElementById('prep-overlay').style.display = 'none';
+        resetStartMatchBtn();
         persistState();
         updateUI();
         return;
     }
-    const payload = { matchId: state.matchId };
-    if (state.teamTie && state.teamTie.currentSubIndex !== -1) payload.subMatchIndex = state.teamTie.currentSubIndex;
-    safeEmit('lock_match', payload);
+
+    if (!state.matchId) {
+        alert('未获取到比赛编号，请返回场地列表重新点击比赛！');
+        return;
+    }
+
+    if (!socket || !socket.connected) {
+        // 离线/断线时允许先进入计分，避免现场裁判卡死
+        state.isStarted = true;
+        document.getElementById('prep-overlay').style.display = 'none';
+        resetStartMatchBtn();
+        persistState();
+        updateUI();
+        alert('⚠️ 当前与服务器暂时断开，已先进入本地计分，网络恢复后会自动重连。');
+        return;
+    }
+
+    const btn = document.getElementById('btn-start-match');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerText = '⏳ 正在确认并锁定场地...';
+    }
+
+    const payload = { matchId: state.matchId, code: tournamentCode || '' };
+    if (state.teamTie && state.teamTie.currentSubIndex !== undefined && state.teamTie.currentSubIndex !== -1) {
+        payload.subMatchIndex = state.teamTie.currentSubIndex;
+    }
+    if (tournamentCode) socket.emit('join_tournament', tournamentCode);
+    socket.emit('lock_match', payload);
+
+    if (lockMatchTimer) clearTimeout(lockMatchTimer);
+    lockMatchTimer = setTimeout(() => {
+        lockMatchTimer = null;
+        if (!state.isStarted) {
+            state.isStarted = true;
+            document.getElementById('prep-overlay').style.display = 'none';
+            resetStartMatchBtn();
+            persistState();
+            updateUI();
+        }
+    }, 1500);
 }
 
 function applySwapDirection() {
@@ -2887,13 +3149,36 @@ function handleGlobalSubmit(e) {
             `🏆 第 ${state.teamTie.matchNum} 场成绩确认`,
             `${winnerName} 胜 ${details}\n\n确认记录并返回团体赛台录入下一场吗？`,
             () => {
+                state.finishTime = formatNowDate();
+                const subSheetData = {
+                    tournamentName: manualTeam.tournamentName || state.tournamentName || '羽毛球团体赛',
+                    eventType: `第${state.teamTie.matchNum}场 ${state.eventType}`,
+                    matchNo: `${state.teamTie.matchNum}`,
+                    courtLabel: state.courtLabel || (state.court ? `${state.court}号场` : ''),
+                    format: state.format,
+                    pointSystem: state.pointSystem,
+                    goldenPoint: !!state.goldenPoint,
+                    startTime: state.startTime || formatNowDate(),
+                    finishTime: state.finishTime,
+                    unit1: state.p1.unit,
+                    unit2: state.p2.unit,
+                    p1Players: cleanPlayerArr(state.p1.players),
+                    p2Players: cleanPlayerArr(state.p2.players),
+                    sets1: state.p1.sets,
+                    sets2: state.p2.sets,
+                    includeCurrentSet: false,
+                    setHistory: [...state.setHistory],
+                    pointLog: structuredClone(state.pointLog),
+                    details
+                };
                 if (isAutoSub) {
                     safeEmit('update_score', {
                         id: manualTeam.matchId,
                         court: state.court,
                         subMatchIndex: subIdx,
                         subMatchScore: `${state.p1.sets}:${state.p2.sets}`,
-                        details
+                        details,
+                        scoresheetData: subSheetData
                     });
                 }
                 manualTeam.matches.push({
@@ -2975,12 +3260,35 @@ function handleGlobalSubmit(e) {
         return;
     }
 
-    // 分支 D：联机模式 - 单项赛完赛
-    showResultModal('🏆 最终成绩确认', `${winnerName} 胜 ${details}\n\n确认上传至记录台吗？`, () => {
+    // 分支 D：联机模式 - 单项赛完赛（自动附带完整计分表数据上传服务端）
+    showResultModal('🏆 最终成绩确认', `${winnerName} 胜 ${details}\n\n确认上传成绩与计分表至记录台吗？`, () => {
+        state.finishTime = formatNowDate();
+        const singleSheetData = {
+            tournamentName: state.tournamentName || '羽毛球比赛',
+            eventType: state.eventType || state.matchTitle,
+            matchId: state.matchId || '',
+            courtLabel: state.courtLabel || (state.court ? `${state.court}号场` : ''),
+            format: state.format,
+            pointSystem: state.pointSystem,
+            goldenPoint: !!state.goldenPoint,
+            startTime: state.startTime || formatNowDate(),
+            finishTime: state.finishTime,
+            unit1: state.p1.unit,
+            unit2: state.p2.unit,
+            p1Players: cleanPlayerArr(state.p1.players),
+            p2Players: cleanPlayerArr(state.p2.players),
+            sets1: state.p1.sets,
+            sets2: state.p2.sets,
+            includeCurrentSet: false,
+            setHistory: history.filter(s => s !== '0:0'),
+            pointLog: structuredClone(state.pointLog),
+            details
+        };
         safeEmit('finish_match', {
             id: state.matchId, court: state.court, details,
             setScore1: state.sportType === 'basketball' ? state.p1.score : state.p1.sets,
-            setScore2: state.sportType === 'basketball' ? state.p2.score : state.p2.sets
+            setScore2: state.sportType === 'basketball' ? state.p2.score : state.p2.sets,
+            scoresheetData: singleSheetData
         });
         clearSavedMatch();
         state.isLive = false;
@@ -2991,7 +3299,36 @@ function handleGlobalSubmit(e) {
     }, true, () => openMatchScoresheetModal());
 }
 
+function updateSmartFinishUI() {
+    const winThreshold = Math.ceil(state.format / 2);
+    const matchDecided = (state.sportType === 'basketball') || (state.p1.sets >= winThreshold || state.p2.sets >= winThreshold);
+    const btn = document.getElementById('submit-btn');
+    if (btn) {
+        if (matchDecided) {
+            btn.textContent = '🏆 提交成绩';
+            btn.style.background = '#10b981';
+        } else {
+            btn.textContent = '🏁 结束本局';
+            btn.style.background = isBadmintonSetReachedWin() ? '#059669' : '#d97706';
+        }
+    }
+    const banner = document.getElementById('win-point-banner');
+    const bannerTxt = document.getElementById('win-point-banner-text');
+    if (banner && bannerTxt) {
+        if (state.isStarted && matchDecided) {
+            banner.style.display = 'flex';
+            bannerTxt.textContent = `🏆 胜负已分 (${state.p1.sets}:${state.p2.sets})，点此一键提交成绩`;
+        } else if (state.isStarted && isBadmintonSetReachedWin()) {
+            banner.style.display = 'flex';
+            bannerTxt.textContent = `🏁 第 ${state.currentSet} 局已达胜分 (${state.p1.score}:${state.p2.score})，点此一键确认本局`;
+        } else {
+            banner.style.display = 'none';
+        }
+    }
+}
+
 function updateUI() {
+    updateSmartFinishUI();
     document.getElementById('score-p1').innerText = state.p1.score;
     document.getElementById('score-p2').innerText = state.p2.score;
     document.getElementById('set-score-p1').innerText = state.p1.sets;
@@ -3063,12 +3400,23 @@ function cancelPrep() {
         return;
     }
 
+    if (state.isStarted && !confirm('当前比赛正在进行中，确定释放场地锁并返回吗？')) return;
+
+    // 核心修复：退出前主动向服务器释放比赛锁，杜绝死锁
+    if (socket && socket.connected && state.matchId) {
+        const unlockPayload = { matchId: state.matchId, code: tournamentCode || '' };
+        if (state.teamTie && state.teamTie.currentSubIndex !== undefined && state.teamTie.currentSubIndex !== -1) {
+            unlockPayload.subMatchIndex = state.teamTie.currentSubIndex;
+        }
+        socket.emit('unlock_match', unlockPayload);
+    }
+    releaseScreenWakeLock();
+
+    // 核心修复：联机团体赛返回团体赛执裁台，而非误入旧版空模块
     if (state.teamTie && state.teamTie.isAutoTeam) {
-        if (state.isStarted && !confirm('当前小场正在进行中，确定返回联机团体赛台吗？')) return;
-        clearSavedMatch();
         state.isLive = false;
         state.isStarted = false;
-        state.teamTie = null;
+        clearSavedMatch();
         renderManualTeamHub();
         showScreen('manual-team-hub-screen');
         return;
@@ -3204,18 +3552,7 @@ function confirmWalkover() {
         state.p1.sets = finalSets1;
         state.p2.sets = finalSets2;
 
-        if (state.teamTie && (state.teamTie.isManualTeam || state.teamTie.isAutoTeam)) {
-            const isAutoSub = !!state.teamTie.isAutoTeam;
-            const subIdx = state.teamTie.subIdx !== undefined ? state.teamTie.subIdx : (state.teamTie.matchNum - 1);
-            if (isAutoSub) {
-                safeEmit('update_score', {
-                    id: manualTeam.matchId,
-                    court: state.court,
-                    subMatchIndex: subIdx,
-                    subMatchScore: `${finalSets1}:${finalSets2}`,
-                    details
-                });
-            }
+        if (state.mode === 'manual' && state.teamTie && state.teamTie.isManualTeam) {
             manualTeam.matches.push({
                 matchNum: state.teamTie.matchNum, event: state.eventType,
                 unit1: state.p1.unit, unit2: state.p2.unit,
@@ -3227,10 +3564,6 @@ function confirmWalkover() {
             manualTeam.pending = { event: '男单', side1Locked: false, side2Locked: false, side1Players: [], side2Players: [] };
             persistManualTeam();
             clearSavedMatch();
-            state.isLive = false;
-            state.isStarted = false;
-            state.matchId = null;
-            state.teamTie = null;
             renderManualTeamHub();
             showScreen('manual-team-hub-screen');
             return;
@@ -3299,118 +3632,290 @@ function closeResultModal() {
     document.getElementById('result-overlay').style.display = 'none';
 }
 
-// ==================== 9. 导出标准羽毛球计分表（单项 / 团体汇总） ====================
+// ==================== 9. 导出标准羽毛球计分表（按官方表1-1双打 / 表1-2单打格式） ====================
 function buildScoresheetPageCss() {
     return `
         <style>
-            .ss-sheet { background:#fff; color:#000; padding:22px 24px; max-width:920px; margin:0 auto; font-family:"Microsoft YaHei","PingFang SC",Arial,sans-serif; border:1px solid #d1d5db; }
-            .ss-header { text-align:center; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:12px; }
-            .ss-header h1 { margin:0; font-size:22px; letter-spacing:2px; }
-            .ss-header .ss-sub { margin-top:4px; font-size:13px; color:#333; }
-            .ss-meta { display:grid; grid-template-columns:repeat(3,1fr); gap:6px 14px; font-size:12px; margin-bottom:12px; }
-            .ss-table { width:100%; border-collapse:collapse; margin-bottom:12px; font-size:12px; }
-            .ss-table th, .ss-table td { border:1px solid #000; padding:5px 4px; text-align:center; vertical-align:middle; }
-            .ss-table th { background:#f3f4f6; font-weight:bold; }
-            .ss-set-block { margin-bottom:12px; }
-            .ss-set-title { font-size:13px; font-weight:bold; margin:6px 0 4px; display:flex; justify-content:space-between; }
-            .ss-track { width:100%; border-collapse:collapse; table-layout:fixed; font-size:11px; margin-bottom:4px; }
-            .ss-track td { border:1px solid #333; height:22px; text-align:center; padding:1px; }
-            .ss-track .ss-name-col { width:110px; font-weight:bold; text-align:left; padding:2px 6px; background:#f9fafb; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-            .ss-track .ss-pt-win { font-weight:bold; background:#ecfdf5; }
-            .ss-track .ss-pt-int { border-right:2px solid #dc2626; }
-            .ss-winner-box { background:#f0fdf4; border:1px solid #16a34a; padding:8px 12px; font-size:13px; margin:10px 0; display:flex; justify-content:space-between; font-weight:bold; }
-            .ss-sign-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:24px; font-size:12px; }
-            .ss-sign-item { border-bottom:1px solid #000; padding-bottom:22px; text-align:left; }
-            @media print { .ss-sheet { border:none; padding:0; max-width:none; } }
+            .ss-sheet { background:#fff; color:#000; padding:18px 22px; max-width:1060px; margin:0 auto; font-family:"SimSun","Songti SC","Microsoft YaHei",Arial,sans-serif; border:1px solid #d1d5db; box-sizing:border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .ss-side-b-bg td { background:#d4d8df !important; }
+            .ss-side-table.ss-side-b-box td { background:#d4d8df !important; }
+            .ss-sheet * { box-sizing:border-box; }
+            .ss-doc-title { text-align:center; font-size:17px; font-weight:bold; letter-spacing:2px; margin-bottom:10px; }
+            .ss-top-grid { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin-bottom:10px; font-size:12px; }
+            .ss-meta-left { width:205px; flex-shrink:0; line-height:1.95; }
+            .ss-meta-right { width:255px; flex-shrink:0; line-height:1.85; }
+            .ss-field { display:flex; align-items:baseline; white-space:nowrap; }
+            .ss-field-val { flex:1; border-bottom:1px solid #222; padding:0 4px; min-height:17px; color:#1d4ed8; font-weight:600; font-family:"Microsoft YaHei",Arial,sans-serif; font-size:11.5px; }
+            .ss-field-inline { display:flex; gap:8px; align-items:baseline; }
+            .ss-field-inline .ss-field { flex:1; }
+
+            .ss-match-box { flex:1; display:flex; justify-content:center; align-items:flex-start; gap:12px; padding-top:4px; }
+            .ss-side-wrap { display:flex; flex-direction:column; align-items:center; }
+            .ss-side-table { border-collapse:collapse; font-size:12px; min-width:118px; }
+            .ss-side-table td { border:1px solid #333; padding:3px 8px; height:24px; text-align:center; white-space:nowrap; }
+            .ss-side-table .ss-chk-cell { width:20px; padding:0; }
+            .ss-side-table.winner-oval { outline:2px solid #2563eb; outline-offset:2px; border-radius:999px; }
+            .ss-side-label { font-size:12px; margin-top:4px; font-weight:bold; }
+            .ss-score-mid { display:flex; flex-direction:column; align-items:center; }
+            .ss-score-mid-title { font-size:11px; margin-bottom:2px; }
+            .ss-score-mid table { border-collapse:collapse; }
+            .ss-score-mid td { border:1px solid #333; width:64px; height:24px; text-align:center; font-size:12px; color:#1d4ed8; font-weight:bold; font-family:"Microsoft YaHei",Arial,sans-serif; }
+
+            .ss-strip { width:100%; border-collapse:collapse; table-layout:fixed; margin-bottom:8px; border:1.5px solid #222; font-size:10.5px; }
+            .ss-strip td { border:1px solid #666; height:19px; text-align:center; vertical-align:middle; padding:0; color:#1d4ed8; font-weight:600; font-family:"Microsoft YaHei",Arial,sans-serif; }
+            .ss-strip .ss-row-label { width:68px; border-right:1.5px solid #222; color:#111; font-weight:bold; font-family:"SimSun","Microsoft YaHei",sans-serif; font-size:11px; padding:0 3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:#f9fafb; }
+            .ss-strip tr.ss-side-split td { border-top:1.5px solid #222; }
+            .ss-strip td.ss-int-col { border-right:2px solid #dc2626 !important; }
+            .ss-strip td.ss-sr-cell { color:#1d4ed8; font-weight:bold; }
+            .ss-strip td.ss-end-top { border-top:2px solid #2563eb !important; border-left:2px solid #2563eb !important; border-right:2px solid #2563eb !important; }
+            .ss-strip td.ss-end-mid { border-left:2px solid #2563eb !important; border-right:2px solid #2563eb !important; }
+            .ss-strip td.ss-end-bot { border-bottom:2px solid #2563eb !important; border-left:2px solid #2563eb !important; border-right:2px solid #2563eb !important; }
+            .ss-strip td.ss-end-single { border:2px solid #2563eb !important; }
+
+            .ss-sign-row { display:flex; justify-content:center; gap:64px; margin-top:18px; font-size:13px; padding-right:30px; }
+            .ss-sign-item { display:inline-flex; align-items:baseline; min-width:190px; }
+            .ss-sign-line { flex:1; border-bottom:1px solid #222; height:16px; margin-left:6px; }
+            @media print {
+                @page { size: A4 landscape; margin: 10mm; }
+                .ss-sheet { border:none; padding:0; max-width:none; }
+            }
         </style>`;
 }
 
+function parseDateTimeParts(str) {
+    const s = String(str || formatNowDate()).trim();
+    const mDate = s.match(/(\d{4}[-/]\d{1,2}[-/]\d{1,2})/);
+    const mTime = s.match(/(\d{1,2}:\d{2})/);
+    let period = '';
+    if (mTime) {
+        const hh = parseInt(mTime[1].split(':')[0], 10);
+        period = hh < 12 ? '上午' : '下午';
+    }
+    return {
+        date: mDate ? mDate[1].replace(/\//g, '-') : '',
+        time: mTime ? mTime[1] : '',
+        period
+    };
+}
+
+function calcDurationMinutes(startStr, endStr) {
+    const ms = String(startStr || '').match(/(\d{1,2}):(\d{2})/);
+    const me = String(endStr || '').match(/(\d{1,2}):(\d{2})/);
+    if (!ms || !me) return '';
+    let diff = (parseInt(me[1], 10) * 60 + parseInt(me[2], 10)) - (parseInt(ms[1], 10) * 60 + parseInt(ms[2], 10));
+    if (diff < 0) diff += 24 * 60;
+    return diff > 0 ? String(diff) : '';
+}
+
+function buildOfficialStripHtml(rowLabels, colsData, colCount, endColIdx, intervalColIdx) {
+    const numRows = rowLabels.length;
+    let html = `<table class="ss-strip">`;
+    for (let r = 0; r < numRows; r++) {
+        const isSideB = (numRows === 4 && r >= 2) || (numRows === 2 && r === 1);
+        const isSplit = (numRows === 4 && r === 2) || (numRows === 2 && r === 1);
+        const trClasses = [];
+        if (isSplit) trClasses.push('ss-side-split');
+        if (isSideB) trClasses.push('ss-side-b-bg');
+        const trAttr = trClasses.length ? ` class="${trClasses.join(' ')}"` : '';
+        html += `<tr${trAttr}><td class="ss-row-label" title="${escapeHtml(rowLabels[r])}">${escapeHtml(rowLabels[r])}</td>`;
+        for (let c = 0; c < colCount; c++) {
+            const val = (colsData[r] && colsData[r][c] !== undefined) ? colsData[r][c] : '';
+            const clsList = [];
+            if (val === 'S' || val === 'R') clsList.push('ss-sr-cell');
+            if (c === intervalColIdx) clsList.push('ss-int-col');
+            if (c === endColIdx) {
+                if (numRows === 1) clsList.push('ss-end-single');
+                else if (r === 0) clsList.push('ss-end-top');
+                else if (r === numRows - 1) clsList.push('ss-end-bot');
+                else clsList.push('ss-end-mid');
+            }
+            const clsAttr = clsList.length ? ` class="${clsList.join(' ')}"` : '';
+            html += `<td${clsAttr}>${val !== '' ? escapeHtml(String(val)) : ''}</td>`;
+        }
+        html += `</tr>`;
+    }
+    html += `</table>`;
+    return html;
+}
+
 function buildSingleScoresheetContent(data) {
-    const sets = data.setHistory.slice();
-    // 如果当前局有分且未写入 setHistory，一并展示
-    if (data.includeCurrentSet && (data.curScore1 > 0 || data.curScore2 > 0) && sets.length < data.format) {
+    const sets = (data.setHistory || []).slice();
+    if (data.includeCurrentSet && (data.curScore1 > 0 || data.curScore2 > 0) && sets.length < Math.max(data.format || 3, 3)) {
         sets.push(`${data.curScore1}:${data.curScore2}`);
     }
-    const p1Label = `${data.unit1 ? data.unit1 + ' · ' : ''}${data.p1Players.join(' / ')}`;
-    const p2Label = `${data.unit2 ? data.unit2 + ' · ' : ''}${data.p2Players.join(' / ')}`;
-    const winner = data.sets1 > data.sets2 ? p1Label : (data.sets2 > data.sets1 ? p2Label : '未决出');
 
-    let setBlocksHtml = '';
-    const totalSetBoxes = Math.max(sets.length, data.format);
-    for (let i = 0; i < totalSetBoxes; i++) {
-        const scoreStr = sets[i] || '-';
-        const log = (data.pointLog && data.pointLog[i]) ? data.pointLog[i] : [];
-        const colsPerRow = 22;
-        const rowsNeeded = Math.max(1, Math.ceil(Math.max(log.length, colsPerRow) / colsPerRow));
-        let tracksHtml = '';
+    const p1Arr = (data.p1Players || []).filter(Boolean);
+    const p2Arr = (data.p2Players || []).filter(Boolean);
+    const isDoubles = p1Arr.length > 1 || p2Arr.length > 1 || isDoubleEvent(data.eventType || '');
+    const rowLabels = isDoubles
+        ? [p1Arr[0] || '甲方1', p1Arr[1] || '甲方2', p2Arr[0] || '乙方1', p2Arr[1] || '乙方2']
+        : [p1Arr[0] || '甲方', p2Arr[0] || '乙方'];
+    const numRows = rowLabels.length;
+    const COLS_PER_STRIP = 38;
+    const intervalPt = getBadmintonRules(data.pointSystem, data.goldenPoint).interval;
 
-        for (let r = 0; r < rowsNeeded; r++) {
-            const start = r * colsPerRow;
-            let row1 = `<td class="ss-name-col">${r === 0 ? escapeHtml(data.p1Players.join('/')) : ''}</td>`;
-            let row2 = `<td class="ss-name-col">${r === 0 ? escapeHtml(data.p2Players.join('/')) : ''}</td>`;
-            for (let c = 0; c < colsPerRow; c++) {
-                const entry = log[start + c];
-                if (entry) {
-                    const p1Hit = entry.scorer === 1;
-                    const intPt = getBadmintonRules(data.pointSystem, data.goldenPoint).interval;
-                    const isInt = (entry.p1 === intPt || entry.p2 === intPt) && ((p1Hit && entry.p1 === intPt) || (!p1Hit && entry.p2 === intPt));
-                    const clsInt = isInt ? ' ss-pt-int' : '';
-                    row1 += `<td class="${p1Hit ? 'ss-pt-win' : ''}${clsInt}">${p1Hit ? entry.p1 : ''}</td>`;
-                    row2 += `<td class="${!p1Hit ? 'ss-pt-win' : ''}${clsInt}">${!p1Hit ? entry.p2 : ''}</td>`;
-                } else {
-                    row1 += `<td></td>`;
-                    row2 += `<td></td>`;
-                }
+    // 渲染每局计分条，至少保留 5 条以还原官方标准表版式
+    let stripsHtml = '';
+    let renderedStripCount = 0;
+    const setsToDraw = Math.max(sets.length, data.format || 3);
+
+    for (let sIdx = 0; sIdx < setsToDraw; sIdx++) {
+        const log = (data.pointLog && Array.isArray(data.pointLog[sIdx])) ? data.pointLog[sIdx] : [];
+        if (log.length === 0) {
+            if (sIdx < sets.length && sets[sIdx] && sets[sIdx] !== '0:0') {
+                // 仅有局分无逐分日志时仍画空条
+                const emptyCols = Array.from({ length: numRows }, () => []);
+                stripsHtml += buildOfficialStripHtml(rowLabels, emptyCols, COLS_PER_STRIP, -1, -1);
+                renderedStripCount++;
             }
-            tracksHtml += `<table class="ss-track"><tr>${row1}</tr><tr>${row2}</tr></table>`;
+            continue;
         }
 
-        setBlocksHtml += `
-            <div class="ss-set-block">
-                <div class="ss-set-title">
-                    <span>第 ${i + 1} 局</span>
-                    <span>本局比分：${escapeHtml(scoreStr)}</span>
-                </div>
-                ${tracksHtml}
-            </div>`;
+        // 构造完整列序列: [S/R列, 0列, 逐分列...]
+        const allCols = []; // 每列为一个长度为 numRows 的数组
+        const firstEntry = log[0];
+        const initSrv = firstEntry.srv || firstEntry.scorer || 1;
+        const initRcv = 3 - initSrv;
+        const srvPos0 = firstEntry.srvPos ? 1 : 0;
+        const getRowIdx = (side, pos) => isDoubles ? ((side === 1 ? 0 : 2) + (pos ? 1 : 0)) : (side === 1 ? 0 : 1);
+
+        const colSR = new Array(numRows).fill('');
+        colSR[getRowIdx(initSrv, srvPos0)] = 'S';
+        colSR[getRowIdx(initRcv, srvPos0)] = 'R';
+        allCols.push(colSR);
+
+        const colZero = new Array(numRows).fill('');
+        colZero[getRowIdx(initSrv, srvPos0)] = '0';
+        colZero[getRowIdx(initRcv, srvPos0)] = '0';
+        allCols.push(colZero);
+
+        let intervalGlobalIdx = -1;
+        let lastSrv = initSrv;
+        let lastPos = [0, 0];
+
+        log.forEach((entry) => {
+            const scorer = entry.scorer === 2 ? 2 : 1;
+            const scScore = scorer === 1 ? entry.p1 : entry.p2;
+            const srvNow = entry.srv || scorer;
+            let rowIdx;
+            if (isDoubles) {
+                if (entry.srvPos !== undefined) {
+                    lastPos[srvNow - 1] = entry.srvPos ? 1 : 0;
+                } else if (scorer === lastSrv) {
+                    lastPos[scorer - 1] = 1 - lastPos[scorer - 1];
+                }
+                rowIdx = getRowIdx(scorer, lastPos[scorer - 1]);
+            } else {
+                rowIdx = getRowIdx(scorer, 0);
+            }
+            lastSrv = srvNow;
+
+            const col = new Array(numRows).fill('');
+            col[rowIdx] = scScore;
+            if (intervalGlobalIdx === -1 && scScore === intervalPt) {
+                intervalGlobalIdx = allCols.length;
+            }
+            allCols.push(col);
+        });
+
+        const totalStripsForSet = Math.max(1, Math.ceil(allCols.length / COLS_PER_STRIP));
+        const endGlobalIdx = allCols.length - 1;
+        for (let st = 0; st < totalStripsForSet; st++) {
+            const start = st * COLS_PER_STRIP;
+            const slice = allCols.slice(start, start + COLS_PER_STRIP);
+            const rowsMatrix = Array.from({ length: numRows }, () => new Array(COLS_PER_STRIP).fill(''));
+            slice.forEach((colArr, cIdx) => {
+                for (let r = 0; r < numRows; r++) rowsMatrix[r][cIdx] = colArr[r];
+            });
+            const localEnd = (endGlobalIdx >= start && endGlobalIdx < start + COLS_PER_STRIP) ? (endGlobalIdx - start) : -1;
+            const localInt = (intervalGlobalIdx >= start && intervalGlobalIdx < start + COLS_PER_STRIP) ? (intervalGlobalIdx - start) : -1;
+            stripsHtml += buildOfficialStripHtml(rowLabels, rowsMatrix, COLS_PER_STRIP, localEnd, localInt);
+            renderedStripCount++;
+        }
     }
+
+    // 补齐空白计分条至 5 条，保持与官方标准纸质表一致
+    while (renderedStripCount < 5) {
+        const emptyCols = Array.from({ length: numRows }, () => []);
+        stripsHtml += buildOfficialStripHtml(rowLabels, emptyCols, COLS_PER_STRIP, -1, -1);
+        renderedStripCount++;
+    }
+
+    const p1Won = data.sets1 > data.sets2;
+    const p2Won = data.sets2 > data.sets1;
+    const startDt = parseDateTimeParts(data.startTime);
+    const endDt = parseDateTimeParts(data.finishTime || (data.includeCurrentSet ? '' : data.startTime));
+    const durationMin = (data.startTime && data.finishTime) ? calcDurationMinutes(data.startTime, data.finishTime) : '';
+    const scoreRows = [sets[0] || ':', sets[1] || ':', sets[2] || ':'];
+    const matchNo = data.matchNo || (data.matchId ? String(data.matchId).replace(/^manual_s_|^manual_t_/, '').slice(-6) : '');
+    const docSubTitle = isDoubles ? '表 1-1（双打）' : '表 1-2（单打）';
+
+    const leftBoxHtml = isDoubles
+        ? `<table class="ss-side-table${p1Won ? ' winner-oval' : ''}">
+                <tr><td class="ss-chk-cell"></td><td>${escapeHtml(p1Arr[0] || '甲方1')}</td></tr>
+                <tr><td class="ss-chk-cell"></td><td>${escapeHtml(p1Arr[1] || '甲方2')}</td></tr>
+                <tr><td class="ss-chk-cell"></td><td>${escapeHtml(data.unit1 || '国名/队名')}</td></tr>
+           </table>`
+        : `<table class="ss-side-table${p1Won ? ' winner-oval' : ''}">
+                <tr><td class="ss-chk-cell"></td><td>${escapeHtml(p1Arr[0] || '甲方')}</td></tr>
+                <tr><td class="ss-chk-cell"></td><td>${escapeHtml(data.unit1 || '国名/队名')}</td></tr>
+           </table>`;
+
+    const rightBoxHtml = isDoubles
+        ? `<table class="ss-side-table ss-side-b-box${p2Won ? ' winner-oval' : ''}">
+                <tr><td>${escapeHtml(p2Arr[0] || '乙方1')}</td></tr>
+                <tr><td>${escapeHtml(p2Arr[1] || '乙方2')}</td></tr>
+                <tr><td>${escapeHtml(data.unit2 || '国名/队名')}</td></tr>
+           </table>`
+        : `<table class="ss-side-table ss-side-b-box${p2Won ? ' winner-oval' : ''}">
+                <tr><td>${escapeHtml(p2Arr[0] || '乙方')}</td></tr>
+                <tr><td>${escapeHtml(data.unit2 || '国名/队名')}</td></tr>
+           </table>`;
 
     return `${buildScoresheetPageCss()}
     <div class="ss-sheet">
-        <div class="ss-header">
-            <h1>${escapeHtml(data.tournamentName || '羽毛球比赛')} — 标准计分表</h1>
-            <div class="ss-sub">项目：${escapeHtml(data.eventType || '单项赛')} &nbsp;|&nbsp; 赛制：${data.format}局${Math.ceil(data.format / 2)}胜 &nbsp;|&nbsp; ${escapeHtml(getRulesText(data.pointSystem, data.goldenPoint))}</div>
+        <div class="ss-doc-title">${escapeHtml(docSubTitle)}</div>
+        <div class="ss-top-grid">
+            <div class="ss-meta-left">
+                <div class="ss-field">项 目：<span class="ss-field-val">${escapeHtml(data.eventType || (isDoubles ? '双打' : '单打'))}</span></div>
+                <div class="ss-field">比赛号：<span class="ss-field-val">${escapeHtml(matchNo)}</span></div>
+                <div class="ss-field">日 期：<span class="ss-field-val">${escapeHtml(startDt.date)}</span></div>
+                <div class="ss-field">时 间：<span class="ss-field-val">${escapeHtml(startDt.period || startDt.time)}</span></div>
+            </div>
+            <div class="ss-match-box">
+                <div class="ss-side-wrap">
+                    ${leftBoxHtml}
+                    <div class="ss-side-label">左</div>
+                </div>
+                <div class="ss-score-mid">
+                    <div class="ss-score-mid-title">比分</div>
+                    <table>
+                        <tr><td>${escapeHtml(scoreRows[0])}</td></tr>
+                        <tr><td>${escapeHtml(scoreRows[1])}</td></tr>
+                        <tr><td>${escapeHtml(scoreRows[2])}</td></tr>
+                    </table>
+                </div>
+                <div class="ss-side-wrap">
+                    ${rightBoxHtml}
+                    <div class="ss-side-label">右</div>
+                </div>
+            </div>
+            <div class="ss-meta-right">
+                <div class="ss-field">场地号：<span class="ss-field-val">${escapeHtml(data.courtLabel || '')}</span></div>
+                <div class="ss-field">裁判员：<span class="ss-field-val">${escapeHtml(data.umpireName || '')}</span></div>
+                <div class="ss-field">发球裁判员：<span class="ss-field-val">${escapeHtml(data.serviceJudge || '')}</span></div>
+                <div class="ss-field-inline">
+                    <div class="ss-field">开始时间：<span class="ss-field-val">${escapeHtml(startDt.time)}</span></div>
+                    <div class="ss-field">结束时间：<span class="ss-field-val">${escapeHtml(endDt.time)}</span></div>
+                </div>
+                <div class="ss-field">比赛用时：<span class="ss-field-val">${escapeHtml(durationMin)}</span>（分）</div>
+                <div class="ss-field">用球数：<span class="ss-field-val"></span></div>
+            </div>
         </div>
-        <div class="ss-meta">
-            <div><b>场地：</b>${escapeHtml(data.courtLabel || '-')}</div>
-            <div><b>日期时间：</b>${escapeHtml(data.startTime || formatNowDate())}</div>
-            <div><b>当前/最终局分：</b>${data.sets1} : ${data.sets2}</div>
-        </div>
-        <table class="ss-table">
-            <thead>
-                <tr>
-                    <th width="14%">方位</th>
-                    <th width="26%">单位 / 队伍</th>
-                    <th width="34%">运动员姓名</th>
-                    <th width="14%">局分</th>
-                    <th width="12%">签字确认</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr><td>A 方（红）</td><td>${escapeHtml(data.unit1 || '-')}</td><td><b>${escapeHtml(data.p1Players.join(' / '))}</b></td><td><b>${data.sets1}</b></td><td></td></tr>
-                <tr><td>B 方（蓝）</td><td>${escapeHtml(data.unit2 || '-')}</td><td><b>${escapeHtml(data.p2Players.join(' / '))}</b></td><td><b>${data.sets2}</b></td><td></td></tr>
-            </tbody>
-        </table>
-        ${setBlocksHtml}
-        <div class="ss-winner-box">
-            <span>胜方：${escapeHtml(winner)}</span>
-            <span>局分：${data.sets1} : ${data.sets2}</span>
-        </div>
-        <div class="ss-sign-grid">
-            <div class="ss-sign-item">主裁判签名：</div>
-            <div class="ss-sign-item">发球裁判签名：</div>
-            <div class="ss-sign-item">记录员签名：</div>
-            <div class="ss-sign-item">双方确认签字：</div>
+        ${stripsHtml}
+        <div class="ss-sign-row">
+            <div class="ss-sign-item">裁判员<span class="ss-sign-line"></span></div>
+            <div class="ss-sign-item">裁判长<span class="ss-sign-line"></span></div>
         </div>
     </div>`;
 }
@@ -3419,11 +3924,13 @@ function openMatchScoresheetModal() {
     const html = buildSingleScoresheetContent({
         tournamentName: state.tournamentName || '羽毛球比赛',
         eventType: state.eventType || state.matchTitle,
+        matchId: state.matchId || '',
         courtLabel: state.courtLabel || (state.court ? state.court + '号场' : ''),
         format: state.format,
         pointSystem: state.pointSystem,
         goldenPoint: state.goldenPoint,
         startTime: state.startTime || formatNowDate(),
+        finishTime: state.finishTime || '',
         unit1: state.p1.unit,
         unit2: state.p2.unit,
         p1Players: cleanPlayerArr(state.p1.players),
@@ -3445,11 +3952,13 @@ function openTeamSubScoresheet(idx) {
     const html = buildSingleScoresheetContent({
         tournamentName: manualTeam.tournamentName || '羽毛球团体赛',
         eventType: `第${m.matchNum}场 ${m.event}`,
+        matchNo: `${m.matchNum}`,
         courtLabel: manualTeam.courtLabel,
         format: m.format || manualTeam.subFormat,
         pointSystem: m.pointSystem || manualTeam.pointSystem || 21,
         goldenPoint: m.goldenPoint !== undefined ? !!m.goldenPoint : !!manualTeam.goldenPoint,
         startTime: m.startTime || m.finishTime,
+        finishTime: m.finishTime || '',
         unit1: m.unit1,
         unit2: m.unit2,
         p1Players: m.p1Players,
@@ -3469,56 +3978,46 @@ function buildTeamScoresheetHtml(teamObj) {
         if (m.sets1 > m.sets2) w1++;
         else if (m.sets2 > m.sets1) w2++;
     });
-    const winner = w1 > w2 ? teamObj.unit1 : (w2 > w1 ? teamObj.unit2 : '未决出');
-    const rowsHtml = (!teamObj.matches || teamObj.matches.length === 0)
-        ? `<tr><td colspan="7" style="padding:18px; color:#666;">暂无已完赛场次记录</td></tr>`
-        : teamObj.matches.map((m, i) => {
-            const subWin = m.sets1 > m.sets2 ? (m.unit1 || teamObj.unit1) : (m.sets2 > m.sets1 ? (m.unit2 || teamObj.unit2) : '平');
-            return `<tr>
-                <td>${i + 1}</td>
-                <td><b>${escapeHtml(m.event)}</b></td>
-                <td>${escapeHtml((m.p1Players || []).join(' / '))}</td>
-                <td>${escapeHtml(m.details || '-')}</td>
-                <td><b>${m.sets1} : ${m.sets2}</b></td>
-                <td>${escapeHtml((m.p2Players || []).join(' / '))}</td>
-                <td>${escapeHtml(subWin)}</td>
-            </tr>`;
-        }).join('');
+    const winner = w1 > w2 ? teamObj.unit1 : (w2 > w1 ? teamObj.unit2 : '平局/未决出');
+    const rows = (teamObj.matches || []).map((m, i) => `
+        <tr>
+            <td>${i + 1}</td>
+            <td>${escapeHtml(m.event)}</td>
+            <td>${escapeHtml(m.p1Players.join(' / '))}</td>
+            <td><b>${m.sets1} : ${m.sets2}</b></td>
+            <td>${escapeHtml(m.p2Players.join(' / '))}</td>
+            <td>${escapeHtml(m.details || '-')}</td>
+        </tr>`).join('') || '<tr><td colspan="6" style="padding:16px; color:#666;">暂无已完赛小场记录</td></tr>';
 
     return `${buildScoresheetPageCss()}
     <div class="ss-sheet">
-        <div class="ss-header">
-            <h1>${escapeHtml(teamObj.tournamentName || '羽毛球团体赛')} — 团体赛总计分表</h1>
-            <div class="ss-sub">赛制：${teamObj.tieFormat > 0 ? `${teamObj.tieFormat}场${Math.ceil(teamObj.tieFormat / 2)}胜制` : '自由场次'} &nbsp;|&nbsp; 单项：${teamObj.subFormat}局${Math.ceil(teamObj.subFormat / 2)}胜 &nbsp;|&nbsp; ${escapeHtml(getRulesText(teamObj.pointSystem || 21, !!teamObj.goldenPoint))}</div>
+        <div class="ss-doc-title">${escapeHtml(teamObj.tournamentName || '羽毛球团体赛')} — 团体对阵汇总计分表</div>
+        <div style="text-align:center; font-size:13px; margin-bottom:10px;">
+            ${teamObj.tieFormat > 0 ? `${teamObj.tieFormat}场${Math.ceil(teamObj.tieFormat / 2)}胜制` : '自由场次'}
+            &nbsp;|&nbsp; 单项 ${teamObj.subFormat}局${Math.ceil(teamObj.subFormat / 2)}胜
+            &nbsp;|&nbsp; ${escapeHtml(getRulesText(teamObj.pointSystem || 21, !!teamObj.goldenPoint))}
+            &nbsp;|&nbsp; 场地：${escapeHtml(teamObj.courtLabel || '-')}
         </div>
-        <div class="ss-meta">
-            <div><b>场地：</b>${escapeHtml(teamObj.courtLabel || '-')}</div>
-            <div><b>日期：</b>${escapeHtml(teamObj.savedAt || formatNowDate())}</div>
-            <div><b>总比分：</b>${escapeHtml(teamObj.unit1)} <b>${w1} : ${w2}</b> ${escapeHtml(teamObj.unit2)}</div>
-        </div>
-        <table class="ss-table">
+        <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:12px;">
             <thead>
-                <tr>
-                    <th width="8%">场序</th>
-                    <th width="12%">项目</th>
-                    <th width="20%">${escapeHtml(teamObj.unit1)} 选手</th>
-                    <th width="18%">各局比分</th>
-                    <th width="10%">局分</th>
-                    <th width="20%">${escapeHtml(teamObj.unit2)} 选手</th>
-                    <th width="12%">胜方</th>
+                <tr style="background:#f3f4f6;">
+                    <th style="border:1px solid #333; padding:6px;">场次</th>
+                    <th style="border:1px solid #333; padding:6px;">项目</th>
+                    <th style="border:1px solid #333; padding:6px;">${escapeHtml(teamObj.unit1)}</th>
+                    <th style="border:1px solid #333; padding:6px;">局分</th>
+                    <th style="border:1px solid #333; padding:6px;">${escapeHtml(teamObj.unit2)}</th>
+                    <th style="border:1px solid #333; padding:6px;">各局比分</th>
                 </tr>
             </thead>
-            <tbody>${rowsHtml}</tbody>
+            <tbody>${rows}</tbody>
         </table>
-        <div class="ss-winner-box">
-            <span>团体胜方：${escapeHtml(winner)}</span>
-            <span>总场分：${w1} : ${w2}</span>
+        <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:bold; padding:6px 10px; border:1px solid #333; background:#f0fdf4;">
+            <span>团体总比分：${escapeHtml(teamObj.unit1)} ${w1} : ${w2} ${escapeHtml(teamObj.unit2)}</span>
+            <span>胜方：${escapeHtml(winner)}</span>
         </div>
-        <div class="ss-sign-grid">
-            <div class="ss-sign-item">A 方领队/教练签字：</div>
-            <div class="ss-sign-item">B 方领队/教练签字：</div>
-            <div class="ss-sign-item">主裁判签名：</div>
-            <div class="ss-sign-item">裁判长审核签字：</div>
+        <div class="ss-sign-row">
+            <div class="ss-sign-item">裁判员<span class="ss-sign-line"></span></div>
+            <div class="ss-sign-item">裁判长<span class="ss-sign-line"></span></div>
         </div>
     </div>`;
 }
@@ -3531,11 +4030,105 @@ function formatPlayerFilePart(team) {
     return (cleanPlayerArr(team.players).join('-') || '选手').replace(/[\\/:*?"<>|]/g, '');
 }
 
-function showScoresheetModal(html, filename) {
+let currentScoresheetMeta = null;
+let lastRequestedMatchMeta = null;
+
+function requestServerScoresheet(match) {
+    lastRequestedMatchMeta = match;
+    if (!socket || !socket.connected) {
+        alert('当前未连接服务端，无法读取服务端计分表。');
+        return;
+    }
+    safeEmit('get_scoresheet', { matchId: match.id, subIdx: -1 });
+}
+
+function showScoresheetModal(html, filename, meta = null) {
     currentScoresheetHtml = html;
     currentScoresheetFilename = filename;
+    currentScoresheetMeta = meta;
+    const uploadBtn = document.getElementById('ss-btn-upload');
+    if (uploadBtn) {
+        const showUp = (state.mode === 'auto' && ((meta && meta.matchId) || state.matchId));
+        uploadBtn.style.display = showUp ? 'inline-block' : 'none';
+    }
     document.getElementById('scoresheet-preview-body').innerHTML = html;
     document.getElementById('scoresheet-modal').style.display = 'flex';
+}
+
+function uploadCurrentScoresheetToServer() {
+    if (!socket || !socket.connected) {
+        alert('当前未连接服务端，无法上传！');
+        return;
+    }
+    const targetMatchId = (currentScoresheetMeta && currentScoresheetMeta.matchId) || state.matchId;
+    if (!targetMatchId) {
+        alert('当前计分表未关联联机场次，无法上传。');
+        return;
+    }
+    const subIdx = (currentScoresheetMeta && currentScoresheetMeta.subIdx !== undefined)
+        ? currentScoresheetMeta.subIdx
+        : (state.teamTie && state.teamTie.subIdx !== undefined ? state.teamTie.subIdx : -1);
+    const details = (currentScoresheetMeta && currentScoresheetMeta.details)
+        || (state.setHistory || []).filter(s => s && s !== '0:0').join('  ');
+    const sheetData = (currentScoresheetMeta && currentScoresheetMeta.scoresheetData) || {
+        tournamentName: state.tournamentName || '羽毛球比赛',
+        eventType: state.eventType || state.matchTitle,
+        matchId: targetMatchId,
+        courtLabel: state.courtLabel || (state.court ? `${state.court}号场` : ''),
+        format: state.format,
+        pointSystem: state.pointSystem,
+        goldenPoint: !!state.goldenPoint,
+        startTime: state.startTime || formatNowDate(),
+        finishTime: state.finishTime || formatNowDate(),
+        unit1: state.p1.unit,
+        unit2: state.p2.unit,
+        p1Players: cleanPlayerArr(state.p1.players),
+        p2Players: cleanPlayerArr(state.p2.players),
+        sets1: state.p1.sets,
+        sets2: state.p2.sets,
+        includeCurrentSet: false,
+        setHistory: [...(state.setHistory || [])],
+        pointLog: structuredClone(state.pointLog || []),
+        details
+    };
+    safeEmit('upload_scoresheet', {
+        matchId: targetMatchId,
+        subIdx,
+        details,
+        scoresheetData: sheetData,
+        scoresheetHtml: currentScoresheetHtml
+    });
+}
+
+async function shareScoresheetWeChat() {
+    const title = currentScoresheetFilename.replace(/\.html$/i, '');
+    const shareText = (currentScoresheetMeta && currentScoresheetMeta.shareText)
+        || `${title}\n${formatTeamName(state.p1)} ${state.p1.sets}:${state.p2.sets} ${formatTeamName(state.p2)}`;
+    const fullDoc = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${escapeHtml(title)}</title></head><body style="margin:0;padding:12px;background:#fff;">${currentScoresheetHtml}</body></html>`;
+
+    // 优先使用手机系统原生分享（可直接选择微信好友/群发送 .html 计分表文件）
+    try {
+        if (navigator.share) {
+            const file = new File([fullDoc], currentScoresheetFilename, { type: 'text/html' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({ title, text: shareText, files: [file] });
+                return;
+            }
+            await navigator.share({ title, text: shareText });
+            return;
+        }
+    } catch (e) {
+        if (e && e.name === 'AbortError') return;
+    }
+
+    // 降级：下载文件并复制成绩摘要，方便直接拖进微信发送
+    try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(shareText);
+        }
+    } catch (e) {}
+    downloadScoresheetHtml();
+    alert('已自动下载计分表文件并复制成绩摘要！\n请在微信中直接选择刚才下载的 .html 文件发送给好友。');
 }
 function closeScoresheetModal() {
     document.getElementById('scoresheet-modal').style.display = 'none';
@@ -3555,7 +4148,6 @@ function downloadScoresheetHtml() {
 
 // ==================== 10. 启动与断点恢复 ====================
 window.addEventListener('load', async () => {
-    armHistoryGuard();
     updateHistoryCountBadge();
     if (tournamentCode) document.getElementById('auto-code-input').value = tournamentCode;
 
