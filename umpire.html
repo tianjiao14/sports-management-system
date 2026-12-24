@@ -556,23 +556,6 @@
     border-radius: 10px !important;
     letter-spacing: 0.3px;
 }
-#win-point-banner {
-    display: none;
-    background: linear-gradient(90deg, #059669, #10b981);
-    color: #fff;
-    padding: 9px 14px;
-    font-size: 14px;
-    font-weight: 800;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    cursor: pointer;
-    animation: pulse-banner 1.6s infinite;
-}
-@keyframes pulse-banner {
-    0%, 100% { filter: brightness(1); }
-    50% { filter: brightness(1.12); }
-}
 .action-sheet-overlay {
     display: none;
     position: fixed;
@@ -778,7 +761,6 @@
     .ss-mobile-hint { display: none !important; }
     .ss-scroll-wrap { overflow: visible !important; }
 }
-
 
 /* === v3.4 历史记录批量导出计分表 === */
 .history-batch-bar {
@@ -1305,11 +1287,6 @@
         </div>
     </div>
 
-    <div id="win-point-banner" onclick="handleSmartPrimaryAction(event)">
-        <span id="win-point-banner-text">🏁 本局已达胜分，点此一键确认</span>
-        <span style="background:rgba(255,255,255,0.22); padding:3px 10px; border-radius:999px; font-size:12px;">确认 ›</span>
-    </div>
-
     <div class="match-info-bar" id="generic-info-bar">
         <span id="match-title" style="font-weight:bold; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">载入中...</span>
         <span id="rule-badge" style="color:#ffeb3b; font-size:11px; flex-shrink:0; font-weight:bold;"></span>
@@ -1333,7 +1310,6 @@
         </div>
         <button class="sheet-btn" onclick="closeMoreActionsSheet(); manualToggleServer();"><span>🏸 切换发球方</span><span style="opacity:.6;">手动纠偏</span></button>
         <button class="sheet-btn primary" onclick="closeMoreActionsSheet(); openMatchScoresheetModal();"><span>📋 查看 / 导出 BWF 计分表</span><span style="opacity:.7;">打印/分享</span></button>
-        <button class="sheet-btn" onclick="closeMoreActionsSheet(); handleGlobalSubmit(event);"><span>🏆 直接提交最终成绩</span><span style="opacity:.6;">赛毕提交</span></button>
         <button class="sheet-btn" style="background:#3f2f08; border-color:#ca8a04; color:#fef08a;" onclick="closeMoreActionsSheet(); openMisconductModal();"><span>🟨🟥 行为不端 / 取消资格 (W/F/DQ)</span><span style="opacity:.8;">写入计分表</span></button>
         <button class="sheet-btn danger" onclick="closeMoreActionsSheet(); handleWalkover();"><span>🏳️ 判定选手弃权 (W/O / RET)</span><span style="opacity:.7;">写入计分表</span></button>
         <button class="sheet-btn" onclick="closeMoreActionsSheet(); cancelPrep();"><span>🔙 释放场地锁并返回列表</span><span style="opacity:.6;">安全退出</span></button>
@@ -1411,7 +1387,7 @@
         <h2 id="break-title" style="color:var(--accent-gold); margin:0 0 8px;">🏸 技术间歇</h2>
         <div id="break-msg" style="color:white; font-size:16px; margin-bottom:16px;">11分间歇</div>
         <div id="break-timer" style="font-size:74px; font-weight:900; color:white; font-family:monospace; margin-bottom:22px;">60</div>
-        <button class="primary-btn" style="margin-top:0;" onclick="closeBreak()">继续比赛</button>
+        <button class="primary-btn" style="margin-top:0;" onclick="closeBreak()">▶️ 继续比赛</button>
     </div>
 </div>
 
@@ -1550,6 +1526,7 @@ function persistState() {
     if (state.matchId) {
         const snapshot = {
             ...state,
+            tournamentCode: tournamentCode || state.tournamentCode || '',
             history: [],
             tieLineups,
             submittedSides
@@ -1572,7 +1549,6 @@ function cleanPlayerArr(arr) {
 function formatTeamName(team) {
     return cleanPlayerArr(team.players).join(' / ') || '待定';
 }
-
 
 function getBadmintonRules(pointSystem = state.pointSystem, goldenPoint = state.goldenPoint) {
     const ps = parseInt(pointSystem, 10) === 15 ? 15 : 21;
@@ -1887,7 +1863,6 @@ async function enterAutoMode() {
     }
     showScreen('setup-screen');
 }
-
 
 // ==================== 历史比赛记录管理 ====================
 function loadHistoryRecords() {
@@ -2903,27 +2878,63 @@ const SportModules = {
 
             const rules = getBadmintonRules();
             const isDecidingSet = (state.currentSet === state.format && state.format >= 3);
+            const srvScoreNow = state.server === 1 ? state.p1.score : state.p2.score;
+            const rcvScoreNow = state.server === 1 ? state.p2.score : state.p1.score;
+            const scoreCall = (srvScoreNow === rcvScoreNow) ? `${srvScoreNow}平` : `${srvScoreNow}比${rcvScoreNow}`;
+            const swPrefix = (typeof lastAnnouncedServer !== 'undefined' && lastAnnouncedServer !== null && lastAnnouncedServer !== state.server) ? '换发球，' : '';
+
             if ((state.p1.score === rules.interval || state.p2.score === rules.interval) && !state.breakTriggered) {
                 state.breakTriggered = true;
-                let breakMsg = `领先方先到 ${rules.interval} 分，最多休息 60 秒`;
+                const calloutTitle = isDecidingSet
+                    ? `📢 ${swPrefix}${scoreCall}，间歇，换边`
+                    : `📢 ${swPrefix}${scoreCall}，间歇`;
+                let breakMsg = `技术间歇（最多 60 秒）`;
                 if (isDecidingSet) {
                     swapSides();
-                    breakMsg = `决胜局先到 ${rules.interval} 分交换场地 & 技术暂停（最多60秒）`;
+                    breakMsg = `决胜局交换场地 & 技术间歇（最多 60 秒）`;
                 }
-                startBreakTimer('🏸 局中技术暂停', breakMsg, 60);
+                startBreakTimer(calloutTitle, breakMsg, 60);
             } else if (isBadmintonSetWon(state.p1.score, state.p2.score)) {
-                const winnerName = formatTeamName(state.p1.score > state.p2.score ? state.p1 : state.p2);
+                const isP1SetW = state.p1.score > state.p2.score;
+                const winnerName = formatTeamName(isP1SetW ? state.p1 : state.p2);
+                const winThreshold = Math.ceil((parseInt(state.format, 10) || 3) / 2);
+                const willWinMatch = (isP1SetW ? state.p1.sets : state.p2.sets) + 1 >= winThreshold;
+                const hi = Math.max(state.p1.score, state.p2.score);
+                const lo = Math.min(state.p1.score, state.p2.score);
                 setTimeout(() => {
-                    showResultModal(
-                        '🏁 本局已达胜分',
-                        `${winnerName} 已先达到本局获胜条件（${state.p1.score}:${state.p2.score}）。\n\n请点击底部“结束局”进入下一局或提交成绩！`,
-                        null,
-                        false
-                    );
+                    if (willWinMatch) {
+                        const histAll = [...(state.setHistory || []), `${state.p1.score}:${state.p2.score}`].filter(s => s && s !== '0:0');
+                        const scoreStr = histAll.map(s => {
+                            const p = String(s).split(':');
+                            return isP1SetW ? `${p[0]}-${p[1]}` : `${p[1]}-${p[0]}`;
+                        }).join('，');
+                        showResultModal(
+                            `📢 比赛结束，${winnerName} 胜`,
+                            `${scoreStr}`,
+                            () => {
+                                finishSet(true);
+                                handleGlobalSubmit();
+                            },
+                            true,
+                            () => openMatchScoresheetModal(),
+                            '🏆 提交成绩',
+                            '取消'
+                        );
+                    } else {
+                        showResultModal(
+                            `📢 局终，${hi}-${lo}，换边`,
+                            `${winnerName} 胜第 ${state.currentSet} 局（${hi}:${lo}）`,
+                            () => { finishSet(true); },
+                            true,
+                            null,
+                            '进入下一局',
+                            '取消'
+                        );
+                    }
                 }, 60);
             } else if (isGoldenPointMoment(state.p1.score, state.p2.score)) {
                 setTimeout(() => {
-                    showResultModal('⚡ 金球决胜！', `当前比分 ${state.p1.score}:${state.p2.score}，下一分直接决定本局胜负！`, null, false);
+                    showResultModal(`📢 局点，${scoreCall}`, `下一分直接决定本局胜负！`, null, false, null, '继续比赛');
                 }, 60);
             }
         },
@@ -3209,6 +3220,8 @@ function loadMatch(data) {
         state.eventType = data.title || '羽毛球';
         state.isStarted = false;
         state.isDoubles = data.p1.includes('/') || data.p2.includes('/');
+        lastAnnouncedServer = null;
+        lastCustomCalloutAt = 0;
         state.p1.score = 0; state.p2.score = 0;
         state.p1.sets = 0; state.p2.sets = 0;
         state.server = 1; state.currentSet = 1;
@@ -3564,6 +3577,7 @@ function handleSmartPrimaryAction(e) {
 
 let calloutTtsEnabled = false;
 let lastCustomCalloutAt = 0;
+let lastAnnouncedServer = null;
 
 function toggleCalloutTts(e) {
     if (e) e.stopPropagation();
@@ -3585,9 +3599,35 @@ function speakUmpireCallout(text) {
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
         u.lang = 'zh-CN';
-        u.rate = 1.08;
+        u.rate = 1.05;
         window.speechSynthesis.speak(u);
     } catch (e) {}
+}
+
+function formatBwfScoreText(srvScore, rcvScore) {
+    if (srvScore === rcvScore) return `${srvScore}平`;
+    return `${srvScore}比${rcvScore}`;
+}
+
+function getBwfSetLabel(setNum, format) {
+    const total = parseInt(format, 10) || 3;
+    if (setNum === 1) return '第一局';
+    if (setNum === total) return '决胜局';
+    return `第${setNum}局`;
+}
+
+function getOpeningCallout() {
+    const srv = state.server === 2 ? 2 : 1;
+    const srvTeam = srv === 1 ? state.p1 : state.p2;
+    const rcvTeam = srv === 1 ? state.p2 : state.p1;
+    const srvName = formatTeamName(srvTeam);
+    const rcvName = formatTeamName(rcvTeam);
+    const isDoubles = state.isDoubles || (cleanPlayerArr(srvTeam.players).length > 1);
+    if (state.currentSet === 1) {
+        if (isDoubles) return `${srvName} 发球给 ${rcvName}，0比0，比赛开始。`;
+        return `${srvName} 发球，0比0，比赛开始。`;
+    }
+    return `${getBwfSetLabel(state.currentSet, state.format)}，0比0，比赛开始。`;
 }
 
 function updateUmpireCallout(customText, level = 'normal', speak = true) {
@@ -3608,61 +3648,87 @@ function updateUmpireCallout(customText, level = 'normal', speak = true) {
     }
 
     if (!state.isStarted) {
-        txtEl.textContent = '比赛即将开始，请就位';
+        txtEl.textContent = '请运动员就位准备开赛';
         return;
     }
     const p1Name = formatTeamName(state.p1);
     const p2Name = formatTeamName(state.p2);
-    const winThreshold = Math.ceil(state.format / 2);
+    const winThreshold = Math.ceil((parseInt(state.format, 10) || 3) / 2);
+
     if (state.specialEnd) {
         const lName = state.specialEnd.loser === 1 ? p1Name : (state.specialEnd.loser === 2 ? p2Name : '双方');
-        if (state.specialEnd.type === 'dq') txtEl.textContent = `取消比赛资格(DQ)：${lName}`;
-        else if (state.specialEnd.type === 'injury') txtEl.textContent = `因伤弃权(RET)：${lName}`;
-        else if (state.specialEnd.type === 'both_wo') txtEl.textContent = '双方弃权(Double W/O)';
-        else txtEl.textContent = `直接弃权(W/O)：${lName}`;
+        const wName = state.specialEnd.loser === 1 ? p2Name : (state.specialEnd.loser === 2 ? p1Name : '');
+        if (state.specialEnd.type === 'dq') txtEl.textContent = `${lName} 行为不端取消比赛资格，比赛结束${wName ? '，' + wName + ' 胜' : ''}`;
+        else if (state.specialEnd.type === 'injury') txtEl.textContent = `${lName} 因伤弃权，比赛结束${wName ? '，' + wName + ' 胜' : ''}`;
+        else if (state.specialEnd.type === 'both_wo') txtEl.textContent = '双方弃权，比赛结束';
+        else txtEl.textContent = `${lName} 弃权${wName ? '，' + wName + ' 胜' : ''}`;
         bar.classList.add('callout-danger');
         return;
     }
+
     if (state.p1.sets >= winThreshold || state.p2.sets >= winThreshold) {
-        const wName = state.p1.sets > state.p2.sets ? p1Name : p2Name;
-        txtEl.textContent = `比赛结束！${wName} 胜（${state.p1.sets}:${state.p2.sets}）`;
+        const isP1Win = state.p1.sets > state.p2.sets;
+        const wName = isP1Win ? p1Name : p2Name;
+        const setsScore = (state.setHistory || []).filter(s => s && s !== '0:0').map(s => {
+            const p = String(s).split(':');
+            return isP1Win ? `${p[0]}-${p[1]}` : `${p[1]}-${p[0]}`;
+        }).join('，');
+        txtEl.textContent = `比赛结束，${wName} 胜${setsScore ? '，' + setsScore : ''}`;
         bar.classList.add('callout-win');
         return;
     }
+
     const s1 = state.p1.score, s2 = state.p2.score;
     const srv = state.server === 2 ? 2 : 1;
-    const srvName = srv === 1 ? p1Name : p2Name;
     const srvScore = srv === 1 ? s1 : s2;
     const rcvScore = srv === 1 ? s2 : s1;
+    const scorePhrase = formatBwfScoreText(srvScore, rcvScore);
+
     if (s1 === 0 && s2 === 0) {
-        txtEl.textContent = `${state.currentSet === 1 ? '比赛开始' : '第 ' + state.currentSet + ' 局开始'}，${srvName} 发球，0 比 0`;
+        txtEl.textContent = getOpeningCallout();
         return;
     }
+
     const rules = getBadmintonRules(state.pointSystem, state.goldenPoint);
     if (isBadmintonSetReachedWin()) {
-        const leadName = s1 > s2 ? p1Name : p2Name;
-        txtEl.textContent = `第 ${state.currentSet} 局 ${leadName} 胜（${s1}:${s2}），请点“结束本局”`;
+        const wName = s1 > s2 ? p1Name : p2Name;
+        const wSets = (s1 > s2 ? state.p1.sets : state.p2.sets) + 1;
+        const hi = Math.max(s1, s2), lo = Math.min(s1, s2);
+        if (wSets >= winThreshold) {
+            txtEl.textContent = `比赛结束，${wName} 胜，${hi}-${lo}`;
+        } else {
+            txtEl.textContent = `局终，${hi}-${lo}，换边`;
+        }
         bar.classList.add('callout-win');
         return;
     }
+
     const maxS = Math.max(s1, s2), minS = Math.min(s1, s2);
-    const isSetPt = state.goldenPoint
+    const isDecidingSet = state.currentSet === (parseInt(state.format, 10) || 3) && state.format > 1;
+    const sideSwitchPrefix = (lastAnnouncedServer !== null && lastAnnouncedServer !== srv) ? '换发球，' : '';
+
+    // 间歇（21分制11分 / 15分制8分），决胜局间歇加“换边”
+    if (maxS === rules.interval && minS < rules.interval && s1 !== s2 && !state.breakTriggered) {
+        txtEl.textContent = `${sideSwitchPrefix}${scorePhrase}，${isDecidingSet ? '间歇，换边' : '间歇'}`;
+        bar.classList.add('callout-warn');
+        return;
+    }
+
+    // 局点 / 场点（赛点）
+    const isCapDeuce = !state.goldenPoint && s1 === s2 && maxS === rules.cap - 1;
+    const isGamePt = state.goldenPoint
         ? (maxS === rules.target - 1)
-        : (maxS >= rules.target - 1 && (maxS - minS >= 1 || maxS === rules.cap - 1));
-    if (isSetPt) {
+        : (isCapDeuce || (maxS >= rules.target - 1 && maxS - minS >= 1));
+    if (isGamePt) {
         const leadSide = s1 >= s2 ? 1 : 2;
-        const leadName = leadSide === 1 ? p1Name : p2Name;
-        const isMatchPt = (leadSide === 1 ? state.p1.sets : state.p2.sets) + 1 >= winThreshold;
-        txtEl.textContent = `${isMatchPt ? '🏆 赛点' : '🔥 局点'}！${leadName}，${srvScore} 比 ${rcvScore}`;
+        const isMatchPt = !isCapDeuce && ((leadSide === 1 ? state.p1.sets : state.p2.sets) + 1 >= winThreshold);
+        const ptTag = isMatchPt ? '场点' : '局点';
+        txtEl.textContent = `${sideSwitchPrefix}${ptTag}，${scorePhrase}`;
         bar.classList.add('callout-warn');
         return;
     }
-    if (maxS === rules.interval && minS < rules.interval && s1 !== s2) {
-        txtEl.textContent = `局间休息：${srvName} 发球，${srvScore} 比 ${rcvScore}`;
-        bar.classList.add('callout-warn');
-        return;
-    }
-    txtEl.textContent = `${srvName} 发球，${srvScore} 比 ${rcvScore}`;
+
+    txtEl.textContent = `${sideSwitchPrefix}${scorePhrase}`;
 }
 
 function addPoint(n) {
@@ -3679,6 +3745,7 @@ function addPoint(n) {
     }));
     if (state.history.length > 30) state.history.shift();
 
+    lastAnnouncedServer = state.server;
     if (activeModule && activeModule.addPoint) activeModule.addPoint(n);
 
     ensurePointLog(state.currentSet - 1);
@@ -3705,7 +3772,8 @@ function undo() {
     state.server = h.server;
     if (h.pointLog) state.pointLog = h.pointLog;
     if (h.misconductLogs) state.misconductLogs = h.misconductLogs;
-    updateUmpireCallout('已撤销上一分', 'normal', false);
+    lastAnnouncedServer = null;
+    updateUmpireCallout(`更正比分，${formatBwfScoreText(state.server === 1 ? state.p1.score : state.p2.score, state.server === 1 ? state.p2.score : state.p1.score)}`, 'normal', false);
     updateUI();
 }
 
@@ -3821,7 +3889,7 @@ function runToss() {
     }, 2000);
 }
 
-function finishSet() {
+function finishSet(skipPopup = false) {
     const winThreshold = Math.ceil(state.format / 2);
     if (state.p1.sets >= winThreshold || state.p2.sets >= winThreshold) {
         alert('比赛已达到获胜局数，请点击下方“🏆提交”按钮确认成绩。');
@@ -3863,17 +3931,22 @@ function finishSet() {
             const p = s.split(':');
             return isP1MatchWin ? `${p[0]}:${p[1]}` : `${p[1]}:${p[0]}`;
         }).join('  ');
-        showResultModal(
-            '🏆 比赛结束',
-            `${isP1MatchWin ? p1Name : p2Name} 胜 ${details}\n\n请点击“🏆提交”保存结果，或点击“计分表”导出！`,
-            null,
-            false,
-            () => openMatchScoresheetModal()
-        );
+        if (!skipPopup) {
+            showResultModal(
+                `📢 比赛结束，${isP1MatchWin ? p1Name : p2Name} 胜`,
+                details,
+                () => handleGlobalSubmit(),
+                true,
+                () => openMatchScoresheetModal(),
+                '🏆 提交成绩',
+                '取消'
+            );
+        }
         const submitBtn = document.getElementById('submit-btn');
         if (submitBtn) submitBtn.style.outline = '3px solid #ffeb3b';
     } else {
-        showResultModal('🏸 本局结束', `${setWinnerName} 胜 ${setScoreText}`, null, false);
+        lastAnnouncedServer = null;
+        lastCustomCalloutAt = 0;
         state.server = isP1SetWin ? 1 : 2;
         state.p1.score = 0; state.p2.score = 0;
         state.currentSet++;
@@ -3881,7 +3954,8 @@ function finishSet() {
         state.breakTriggered = false;
         state.isSwapped = !state.isSwapped;
         applySwapDirection();
-        startBreakTimer('☕ 局间休息', `第 ${state.currentSet - 1} 局已结束，请稍作休息`, 120);
+        const nextSetLabel = getBwfSetLabel(state.currentSet, state.format);
+        startBreakTimer(`📢 局终，${setScoreText.replace(':', '-')}，换边`, `${nextSetLabel}，0比0，比赛开始（休息最多 120 秒）`, 120);
         updateUI();
     }
 }
@@ -4114,19 +4188,6 @@ function updateSmartFinishUI() {
         } else {
             btn.textContent = '🏁 结束本局';
             btn.style.background = isBadmintonSetReachedWin() ? '#059669' : '#d97706';
-        }
-    }
-    const banner = document.getElementById('win-point-banner');
-    const bannerTxt = document.getElementById('win-point-banner-text');
-    if (banner && bannerTxt) {
-        if (state.isStarted && matchDecided) {
-            banner.style.display = 'flex';
-            bannerTxt.textContent = `🏆 胜负已分 (${state.p1.sets}:${state.p2.sets})，点此一键提交成绩`;
-        } else if (state.isStarted && isBadmintonSetReachedWin()) {
-            banner.style.display = 'flex';
-            bannerTxt.textContent = `🏁 第 ${state.currentSet} 局已达胜分 (${state.p1.score}:${state.p2.score})，点此一键确认本局`;
-        } else {
-            banner.style.display = 'none';
         }
     }
 }
@@ -4525,7 +4586,7 @@ function confirmMisconduct() {
         state.misconductLogs.push({ setIdx, side, code: 'W', colIndex, reportRef, reason, score: `${state.p1.score}:${state.p2.score}`, time: formatNowDate() });
         document.getElementById('misconduct-modal').style.display = 'none';
         persistState();
-        updateUmpireCallout(`警告(W)：${sideLabel} ${playerName}，${reason}`, 'warn', true);
+        updateUmpireCallout(`${playerName}，行为不端警告（W）`, 'warn', true);
         updateUI();
         return;
     }
@@ -4546,7 +4607,8 @@ function confirmMisconduct() {
         state.misconductLogs.push({ setIdx, side, code: 'F', colIndex, reportRef, reason, score: `${state.p1.score}:${state.p2.score}`, time: formatNowDate() });
         document.getElementById('misconduct-modal').style.display = 'none';
         addPoint(opp);
-        updateUmpireCallout(`违例(F${reportRef ? '/R' : ''})：${sideLabel}，判对方得 1 分！`, 'danger', true);
+        const _srvS = state.server === 1 ? state.p1.score : state.p2.score; const _rcvS = state.server === 1 ? state.p2.score : state.p1.score;
+        updateUmpireCallout(`${playerName}，行为不端违例（F${reportRef ? '/R' : ''}）！${formatBwfScoreText(_srvS, _rcvS)}`, 'danger', true);
         return;
     }
 
@@ -4570,7 +4632,7 @@ function confirmMisconduct() {
                     type: 'dq', loser: side, setIdx, score1: state.p1.score, score2: state.p2.score,
                     reason: `${sideLabel}行为不端取消比赛资格${rawReason ? '（' + rawReason + '）' : ''}`
                 };
-                updateUmpireCallout(`${sideLabel}取消比赛资格(DQ)！`, 'danger', true);
+                updateUmpireCallout(`${playerName}，行为不端取消比赛资格（DQ）！`, 'danger', true);
                 finalizeSpecialMatchEnd(finalSets1, finalSets2, details, specialEndObj);
             }
         );
@@ -4596,11 +4658,16 @@ function closeBreak() {
     document.getElementById('break-overlay').style.display = 'none';
 }
 
-function showResultModal(title, content, onConfirm, showCancel = true, onExtra = null) {
+function showResultModal(title, content, onConfirm, showCancel = true, onExtra = null, confirmLabel = '确认', cancelLabel = '取消') {
     document.getElementById('result-title').innerText = title;
     document.getElementById('result-content').innerText = content;
     document.getElementById('result-overlay').style.display = 'flex';
-    document.getElementById('result-cancel').style.display = showCancel ? 'block' : 'none';
+    const cancelBtn = document.getElementById('result-cancel');
+    const confirmBtn = document.getElementById('result-confirm');
+    cancelBtn.style.display = showCancel ? 'block' : 'none';
+    cancelBtn.innerText = cancelLabel || '取消';
+    cancelBtn.onclick = closeResultModal;
+    confirmBtn.innerText = confirmLabel || '确认';
     const extraBtn = document.getElementById('result-extra');
     if (onExtra) {
         extraBtn.style.display = 'block';
@@ -4608,7 +4675,7 @@ function showResultModal(title, content, onConfirm, showCancel = true, onExtra =
     } else {
         extraBtn.style.display = 'none';
     }
-    document.getElementById('result-confirm').onclick = () => {
+    confirmBtn.onclick = () => {
         closeResultModal();
         if (onConfirm) onConfirm();
     };
@@ -4617,9 +4684,8 @@ function closeResultModal() {
     document.getElementById('result-overlay').style.display = 'none';
 }
 
-// ==================== 9. 羽毛球赛记分表（严格按上传的「空白计分表.pdf」格式 + Excel导出/微信分享） ====================
+// ==================== 9. 羽毛球赛记分表（严格按上传的「空白计分表.pdf」格式 + PDF导出/微信分享） ====================
 let currentScoresheetData = null;
-let currentScoresheetTeamObj = null;
 
 function buildScoresheetPageCss() {
     return `
@@ -4893,7 +4959,7 @@ function buildOfficialStripHtml(rowLabels, srLabels, colsData, colCount, endColI
     return html;
 }
 
-// 统一计算单场计分表 5 条数据（供 HTML 预览和 Excel 导出复用）
+// 统一计算单场计分表 5 条数据（供计分表预览与 PDF 导出复用）
 function computeScoresheetStripsModel(data) {
     const sets = (data.setHistory || []).slice();
     if (data.includeCurrentSet && (data.curScore1 > 0 || data.curScore2 > 0) && sets.length < Math.max(data.format || 3, 3)) {
@@ -5320,10 +5386,9 @@ function requestServerScoresheet(match) {
 
 function showScoresheetModal(html, filename, meta = null) {
     currentScoresheetHtml = html;
-    currentScoresheetFilename = String(filename || '计分表.pdf').replace(/\.(html|xlsx|xls)$/i, '.pdf');
+    currentScoresheetFilename = String(filename || '计分表.pdf').replace(/\.html$/i, '.pdf');
     currentScoresheetMeta = meta;
     currentScoresheetData = (meta && meta.scoresheetData) ? meta.scoresheetData : null;
-    currentScoresheetTeamObj = (meta && meta.teamObj) ? meta.teamObj : null;
     const uploadBtn = document.getElementById('ss-btn-upload');
     if (uploadBtn) {
         const showUp = (state.mode === 'auto' && ((meta && meta.matchId) || state.matchId));
@@ -5360,7 +5425,7 @@ function uploadCurrentScoresheetToServer() {
 
 // === 生成真实横向 A4 PDF 文件并支持微信分享 ===
 async function generateScoresheetPdfBlob() {
-    const filename = (currentScoresheetFilename || '羽毛球赛记分表.pdf').replace(/\.(html|xlsx|xls)$/i, '.pdf');
+    const filename = (currentScoresheetFilename || '羽毛球赛记分表.pdf').replace(/\.html$/i, '.pdf');
     const sheetEl = document.querySelector('#scoresheet-preview-body .ss-sheet');
     if (!sheetEl || typeof html2pdf === 'undefined') {
         return { blob: null, filename };
@@ -5393,14 +5458,6 @@ async function downloadScoresheetPdf() {
         console.error('PDF 导出失败:', e);
         window.print();
     }
-}
-
-// 兼容旧按钮调用
-function downloadScoresheetHtml() {
-    downloadScoresheetPdf();
-}
-function downloadScoresheetExcel() {
-    downloadScoresheetPdf();
 }
 
 async function shareScoresheetWeChat() {
@@ -5458,9 +5515,58 @@ function printScoresheet() {
 }
 
 // ==================== 10. 启动与断点恢复 ====================
-window.addEventListener('load', async () => {
+async function applyResumedMatch(saved) {
+    state = { ...createDefaultState(), ...saved };
+    if (saved.tournamentCode) tournamentCode = saved.tournamentCode;
+    if (saved.tieLineups) tieLineups = saved.tieLineups;
+    if (saved.submittedSides) submittedSides = saved.submittedSides;
+    if (!Array.isArray(state.pointLog) || state.pointLog.length === 0) state.pointLog = [[]];
+    if (!Array.isArray(state.misconductLogs)) state.misconductLogs = [];
+    state.isLive = true;
+
+    activateScoringModule(state.sportType || 'badminton');
+    showPrepBanner();
+    showScreen('umpire-screen');
+    const prepOverlay = document.getElementById('prep-overlay');
+    if (prepOverlay) prepOverlay.style.display = state.isStarted ? 'none' : 'flex';
+    applySwapDirection();
+    updateUI();
+    requestScreenWakeLock();
+
+    if (state.mode === 'auto' && tournamentCode) {
+        const ok = await loadSocketIO();
+        if (ok) {
+            if (!socket) {
+                socket = io(window.location.origin);
+                bindSocketEvents(socket);
+            }
+            const syncBack = () => {
+                if (tournamentCode) socket.emit('join_tournament', tournamentCode);
+                if (state.court > 0) {
+                    socket.emit('join_court', state.court);
+                    socket.off(`court_${state.court}_match`);
+                    socket.on(`court_${state.court}_match`, (data) => {
+                        renderMatchList(data);
+                    });
+                }
+                const payload = { matchId: state.matchId };
+                if (state.teamTie && state.teamTie.currentSubIndex !== undefined && state.teamTie.currentSubIndex !== -1) {
+                    payload.subMatchIndex = state.teamTie.currentSubIndex;
+                }
+                socket.emit('lock_match', payload);
+            };
+            if (socket.connected) syncBack();
+            else socket.once('connect', syncBack);
+        }
+    }
+}
+
+window.addEventListener('load', () => {
     updateHistoryCountBadge();
-    if (tournamentCode) document.getElementById('auto-code-input').value = tournamentCode;
+    if (tournamentCode) {
+        const inp = document.getElementById('auto-code-input');
+        if (inp) inp.value = tournamentCode;
+    }
 
     // 尝试恢复未完成的手动团体赛数据
     try {
@@ -5468,37 +5574,36 @@ window.addEventListener('load', async () => {
         if (savedTeam) manualTeam = JSON.parse(savedTeam);
     } catch (e) {}
 
-    // 尝试恢复未完成的单场执裁
+    // 尝试恢复未完成的单场执裁（改用页内弹窗，避免手机端原生 confirm 被拦截或误关）
     const savedStr = localStorage.getItem(STORAGE_KEY_MATCH);
     if (!savedStr) return;
     try {
         const saved = JSON.parse(savedStr);
-        const modeTip = saved.mode === 'manual' ? '离线手动模式' : `场地 ${saved.court}`;
-        if (!confirm(`检测到你有未完成的执裁 (${modeTip})，是否恢复进度？`)) {
+        if (!saved || !saved.matchId) {
             clearSavedMatch();
             return;
         }
-        state = { ...createDefaultState(), ...saved };
-        if (saved.tieLineups) tieLineups = saved.tieLineups;
-        if (saved.submittedSides) submittedSides = saved.submittedSides;
-        state.isLive = true;
-        activateScoringModule(state.sportType);
-        showPrepBanner();
-        showScreen('umpire-screen');
-        if (state.isStarted) document.getElementById('prep-overlay').style.display = 'none';
-        applySwapDirection();
-        updateUI();
+        const modeTip = saved.mode === 'manual' ? '离线手动模式' : `${saved.court ? saved.court + '号场' : '联机模式'}`;
+        const p1Str = (saved.p1 && saved.p1.players ? saved.p1.players.join('/') : '') || '甲方';
+        const p2Str = (saved.p2 && saved.p2.players ? saved.p2.players.join('/') : '') || '乙方';
+        const scStr = `${saved.p1 ? saved.p1.score : 0}:${saved.p2 ? saved.p2.score : 0}`;
+        const setsStr = `${saved.p1 ? saved.p1.sets : 0}:${saved.p2 ? saved.p2.sets : 0}`;
 
-        if (state.mode === 'auto' && tournamentCode) {
-            const ok = await loadSocketIO();
-            if (ok) {
-                socket = io(window.location.origin);
-                bindSocketEvents(socket);
-                socket.emit('join_court', state.court);
-                const payload = { matchId: state.matchId };
-                if (state.teamTie && state.teamTie.currentSubIndex !== -1) payload.subMatchIndex = state.teamTie.currentSubIndex;
-                socket.emit('lock_match', payload);
-            }
+        showResultModal(
+            '🔄 检测到未完成执裁',
+            `模式：${modeTip}\n对阵：${p1Str} VS ${p2Str}\n局分：${setsStr}（当前局 ${scStr}）\n\n点击“恢复继续”直接回到计分界面。`,
+            () => { applyResumedMatch(saved); },
+            true,
+            null,
+            '✅ 恢复继续',
+            '放弃进度'
+        );
+        const cancelBtn = document.getElementById('result-cancel');
+        if (cancelBtn) {
+            cancelBtn.onclick = () => {
+                clearSavedMatch();
+                closeResultModal();
+            };
         }
     } catch (e) {
         console.error('恢复进度失败', e);
